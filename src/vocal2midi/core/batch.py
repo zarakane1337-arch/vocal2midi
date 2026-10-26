@@ -34,6 +34,9 @@ TRANSCRIBE_END = SEPARATE_END + STAGE_WEIGHTS["transcribe"]
 ProgressFn = Callable[[float, str], None]
 LogFn = Callable[[str], None]
 TrackFn = Callable[[QueueItem], None]
+# 曲目内部的细进度：(第几首从 0 起, 本批共几首, 这首自己的比例, 状态文本)。
+# 界面用它画心跳行——批次级比例里已经掺了「跑完几首」，还原不出这一首的阶段。
+TrackProgressFn = Callable[[int, int, float, str], None]
 
 
 # ---- 参数与产物 --------------------------------------------------------
@@ -161,6 +164,7 @@ class BatchRunner:
         on_progress: ProgressFn | None = None,
         on_log: LogFn | None = None,
         on_track: TrackFn | None = None,
+        on_track_progress: TrackProgressFn | None = None,
         cancel_event: threading.Event | None = None,
     ) -> None:
         self.options = options
@@ -168,6 +172,7 @@ class BatchRunner:
         self._on_progress = on_progress or (lambda _f, _t: None)
         self._on_log = on_log or (lambda _t: None)
         self._on_track = on_track or (lambda _item: None)
+        self._on_track_progress = on_track_progress or (lambda _i, _n, _f, _t: None)
         self._cancel = cancel_event or threading.Event()
         self._batch_dir: Path | None = None
         self._claimed: dict[str, set[str]] = {}
@@ -185,6 +190,7 @@ class BatchRunner:
         overall = max(overall, self._last_emitted)
         self._last_emitted = overall
         self._on_progress(overall, f"第 {index + 1}/{total} 首 · {text}")
+        self._on_track_progress(index, total, fraction, text)
 
     # ---- 批次目录 -------------------------------------------------------
     def _ensure_batch_dir(self) -> Path:
@@ -292,6 +298,8 @@ class BatchRunner:
             self._used_dirs.append(out_dir)
         stem = self._stem_for(item, out_dir)
         item.mark_running()
+        item.stage = "separate"
+        track_started = time.monotonic()
         self._on_track(item)
         self._on_log(f"开始：{item.display_name}")
         self._emit(index, total, 0.0, f"分离中 · {item.display_name}")
@@ -322,6 +330,7 @@ class BatchRunner:
         if self._cancel.is_set():
             raise Cancelled("已取消")
 
+        item.stage = "transcribe"
         self._emit(index, total, SEPARATE_END, f"转写中 · {item.display_name}")
         outcome = self.deps.transcribe(
             vocals,
@@ -338,12 +347,14 @@ class BatchRunner:
 
         # 写盘是第三阶段，但真正写文件这件事包含在 `transcribe` 依赖里。所以这里
         # 只补一帧，让「写盘」这一段在进度上真的存在，且三段加起来恰好到 1.0。
+        item.stage = "write"
         self._emit(index, total, TRANSCRIBE_END, f"写盘中 · {item.display_name}")
 
         item.mark_done(
             vocals_path="" if self.options.vocals_only else vocals,
             midi_path=outcome.midi_path or "",
             csv_path=outcome.csv_path or "",
+            elapsed_s=time.monotonic() - track_started,
         )
         self._emit(index, total, 1.0, f"完成 · {item.display_name}")
 
@@ -430,7 +441,8 @@ def run_batch(
     on_progress: ProgressFn | None = None,
     on_log: LogFn | None = None,
     on_track: TrackFn | None = None,
+    on_track_progress: TrackProgressFn | None = None,
     cancel_event: threading.Event | None = None,
 ) -> BatchResult:
     """阻塞式跑完一个批次（调用方负责放到线程里）。"""
-    return BatchRunner(options, deps, on_progress, on_log, on_track, cancel_event).run(items)
+    return BatchRunner(options, deps, on_progress, on_log, on_track, on_track_progress, cancel_event).run(items)

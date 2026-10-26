@@ -18,6 +18,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from html import escape
 from pathlib import Path
 
@@ -46,10 +47,10 @@ from PySide6.QtWidgets import (
 )
 
 from .. import APP_TITLE, __version__, paths
-from ..core import environment, params as param_registry, separation, settings as settings_mod
+from ..core import environment, pacing, params as param_registry, separation, settings as settings_mod
 from ..core.batch import BatchOptions, BatchResult, downgrade_missing_products
 from ..core.pipeline import AUDIO_EXTS
-from ..core.queue import Queue, QueueItem
+from ..core.queue import Queue, QueueItem, TrackStatus
 from ..core.transcription import TranscriptionParams
 from .batch_worker import BatchWorker
 from .deps_dialog import DependencyDialog
@@ -90,6 +91,17 @@ class MainWindow(QMainWindow):
         self.params_rows: dict[str, ParamRow] = {}
         self.choice_rows: dict[str, ChoiceRow] = {}
         self._last_result: BatchResult | None = None
+        # 心跳：整批只用一个 Pacer，秒针每秒刷新状态行。这里不估算剩余时间，
+        # 只回答「这首先跑了多久、它是不是没反应了」（docs/adr/0003）。
+        self._pacer = pacing.Pacer()
+        self._track_index = 0
+        self._track_total = 0
+        self._track_fraction = 0.0
+        self._track_name: str | None = None
+        self._stall_reported = False
+        self._heartbeat = QTimer(self)
+        self._heartbeat.setInterval(1000)
+        self._heartbeat.timeout.connect(self._on_heartbeat)
 
         self.theme = ThemeManager(QApplication.instance(), self)
         self.theme.apply(self.settings.theme)
@@ -805,17 +817,24 @@ class MainWindow(QMainWindow):
 
         self.worker = BatchWorker(items, options, parent=self)
         self.worker.progress.connect(self._on_progress)
+        self.worker.trackProgress.connect(self._on_track_progress)
         self.worker.logged.connect(self._append_log)
         self.worker.trackChanged.connect(self._on_track_changed)
         self.worker.finishedOk.connect(self._on_finished)
         self.worker.failed.connect(self._on_failed)
         self.worker.cancelledByUser.connect(self._on_cancelled)
         self.worker.finished.connect(self._on_worker_finished)
+        self._start_heartbeat()
         self.worker.start()
 
     def _on_track_changed(self, item: QueueItem) -> None:
         self.queue_panel.refresh()
         self._save_queue()
+        # 一首曲目「真开跑」了：计时从这里开始，而不是从批次开始。
+        if item.track_status is TrackStatus.RUNNING:
+            self._track_name = item.display_name
+            self._stall_reported = False
+            self._pacer.begin_track(time.monotonic())
 
     def _verify_products(self) -> int:
         """状态是完成、产物却已不在的曲目，退回待转换。
@@ -872,11 +891,66 @@ class MainWindow(QMainWindow):
             self.status_label.setText("正在取消…")
             self.cancel_button.setEnabled(False)
 
+    # ---- 心跳 -----------------------------------------------------------
+    def _start_heartbeat(self) -> None:
+        self._pacer.reset()
+        self._track_name = None
+        self._track_index = 0
+        self._track_total = 0
+        self._track_fraction = 0.0
+        self._stall_reported = False
+        self._heartbeat.start()
+
+    def _stop_heartbeat(self) -> None:
+        self._heartbeat.stop()
+        self._pacer.reset()
+        self._track_name = None
+        self._stall_reported = False
+
+    def _on_track_progress(self, index: int, total: int, fraction: float, _text: str) -> None:
+        self._track_index = int(index)
+        self._track_total = int(total)
+        self._track_fraction = max(0.0, min(1.0, float(fraction)))
+        now = time.monotonic()
+        self._pacer.observe(now, self._track_fraction, stage=pacing.stage_for(self._track_fraction))
+        if self._stall_reported and not self._pacer.heartbeat(now).stalled:
+            self._stall_reported = False
+            self._append_log(f"恢复：{self._track_name or ''} 又有进度了")
+        self._render_heartbeat(now)
+
+    def _on_heartbeat(self) -> None:
+        if self._track_name is None or not (self.worker and self.worker.isRunning()):
+            return
+        self._render_heartbeat(time.monotonic())
+
+    def _render_heartbeat(self, now: float) -> None:
+        if self._track_name is None:
+            return
+        beat = self._pacer.heartbeat(now)
+        self.status_label.setText(
+            pacing.status_text(
+                index=self._track_index,
+                total=self._track_total,
+                fraction=self._track_fraction,
+                name=self._track_name,
+                heartbeat=beat,
+            )
+        )
+        if beat.stalled and not self._stall_reported:
+            self._stall_reported = True
+            # 状态行自己会说「仍在分离」，日志只补一行时间戳，不弹窗。
+            self._append_log(
+                f"等待响应：{self._track_name} 已 {beat.elapsed_text()}，超过 {beat.threshold:.0f} 秒没有新进度"
+            )
+
     def _on_progress(self, fraction: float, text: str) -> None:
         self.progress.setValue(int(max(0.0, min(1.0, fraction)) * 1000))
-        self.status_label.setText(text)
+        # 有曲目在跑时状态行归心跳管；批次级的「第 N/M 首 · …」只当兜底。
+        if self._track_name is None:
+            self.status_label.setText(text)
 
     def _on_finished(self, result: BatchResult) -> None:
+        self._stop_heartbeat()
         self._last_result = result
         self.progress.setValue(1000)
         self.queue_panel.refresh()
@@ -905,6 +979,7 @@ class MainWindow(QMainWindow):
         self.result_label.setText("<br>".join(lines))
 
     def _on_failed(self, message: str) -> None:
+        self._stop_heartbeat()
         self.progress.setValue(0)
         self.status_label.setText("批次失败")
         self._append_log("错误：" + message)
@@ -915,6 +990,7 @@ class MainWindow(QMainWindow):
         QMessageBox.critical(self, "批次失败", message)
 
     def _on_cancelled(self, result: BatchResult | None = None) -> None:
+        self._stop_heartbeat()
         self.queue_panel.refresh()
         self._save_queue()
         self._append_log("用户取消了批次")

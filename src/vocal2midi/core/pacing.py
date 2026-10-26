@@ -46,6 +46,26 @@ def stage_for(fraction: float) -> str:
     return "separate"
 
 
+def status_text(
+    *,
+    index: int,
+    total: int,
+    fraction: float,
+    name: str,
+    heartbeat: Heartbeat,
+) -> str:
+    """界面状态行的唯一来源：等待中要看的四件事都在这一行里。
+
+    正常时「第 3/8 首 · 分离中 · 62% · 歌名 · 已用 1:12」；超过阈值没有新的
+    进度就换成「仍在分离 · 已 2:31」，不假装百分比还在动。
+    """
+    head = f"第 {index + 1}/{total} 首"
+    if heartbeat.stalled:
+        return f"{head} · 仍在{heartbeat.stage_label} · {name} · 已 {heartbeat.elapsed_text()}"
+    percent = int(round(max(0.0, min(1.0, float(fraction))) * 100))
+    return f"{head} · {heartbeat.stage_label}中 · {percent}% · {name} · 已用 {heartbeat.elapsed_text()}"
+
+
 def format_duration(seconds: float) -> str:
     """把秒数写成 `1:12` / `1:02:03`，给人看的，不补零到小时。"""
     total = int(max(0.0, float(seconds)))

@@ -23,6 +23,7 @@ class BatchWorker(QThread):
     """在子线程跑完整批，通过信号汇报进度与每首曲目的状态。"""
 
     progress = Signal(float, str)  # (0..1 整体进度, 状态文本)
+    trackProgress = Signal(int, int, float, str)  # (第几首, 共几首, 这首自己的比例, 状态文本)
     logged = Signal(str)
     trackChanged = Signal(object)  # QueueItem（状态已更新）
     finishedOk = Signal(object)  # BatchResult
@@ -54,6 +55,9 @@ class BatchWorker(QThread):
                 on_progress=lambda frac, text: self.progress.emit(float(frac), str(text)),
                 on_log=lambda text: self.logged.emit(str(text)),
                 on_track=lambda item: self.trackChanged.emit(item),
+                on_track_progress=lambda index, total, frac, text: self.trackProgress.emit(
+                    int(index), int(total), float(frac), str(text)
+                ),
                 cancel_event=self._cancel,
             )
         except Cancelled:

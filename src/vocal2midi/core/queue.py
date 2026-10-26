@@ -70,6 +70,10 @@ class QueueItem:
     midi_path: str = ""
     csv_path: str = ""
     error: str = ""
+    # 这一首自己跑了多久。只在真正跑过之后才有值，队列里显示「用时 3:12」。
+    elapsed_s: float = 0.0
+    # 失败停在哪个阶段（separate/transcribe/write），成功或没跑过时为空。
+    stage: str = ""
 
     # ---- 只读派生 -------------------------------------------------------
     @property
@@ -99,10 +103,14 @@ class QueueItem:
     def mark_running(self) -> None:
         self.status = TrackStatus.RUNNING.value
         self.error = ""
+        self.stage = ""
+        self.elapsed_s = 0.0
 
-    def mark_done(self, vocals_path="", midi_path="", csv_path="") -> None:
+    def mark_done(self, vocals_path="", midi_path="", csv_path="", elapsed_s: float = 0.0) -> None:
         self.status = TrackStatus.DONE.value
         self.error = ""
+        self.stage = ""
+        self.elapsed_s = max(0.0, float(elapsed_s))
         self.vocals_path = str(vocals_path or "")
         self.midi_path = str(midi_path or "")
         self.csv_path = str(csv_path or "")
@@ -115,18 +123,23 @@ class QueueItem:
         """退回待转换。
 
         产物路径一并清空：它们要么没写出来，要么已经失效。批次目录与产物主名
-        不在这里动，重试还得回到同一个地方。
+        不在这里动，重试还得回到同一个地方。用时与失败阶段也清掉，重试要用
+        新的。
         """
         self.status = TrackStatus.PENDING.value
         self.vocals_path = ""
         self.midi_path = ""
         self.csv_path = ""
+        self.stage = ""
+        self.elapsed_s = 0.0
 
     # ---- JSON 互转 ------------------------------------------------------
-    _TEXT_FIELDS = ("path", "status", "stem", "batch_dir", "vocals_path", "midi_path", "csv_path", "error")
+    _TEXT_FIELDS = ("path", "status", "stem", "batch_dir", "vocals_path", "midi_path", "csv_path", "error", "stage")
 
     def to_dict(self) -> dict[str, str]:
-        return {name: str(getattr(self, name) or "") for name in self._TEXT_FIELDS}
+        payload = {name: str(getattr(self, name) or "") for name in self._TEXT_FIELDS}
+        payload["elapsed_s"] = f"{max(0.0, float(self.elapsed_s)):.3f}"
+        return payload
 
     @classmethod
     def from_dict(cls, payload: object) -> "QueueItem | None":
@@ -143,6 +156,11 @@ class QueueItem:
             if isinstance(value, str):
                 setattr(item, name, value)
         item.status = normalise_status(item.status).value
+        elapsed = payload.get("elapsed_s")
+        try:
+            item.elapsed_s = max(0.0, float(elapsed)) if elapsed not in (None, "") else 0.0
+        except (TypeError, ValueError):
+            item.elapsed_s = 0.0
         return item
 
 

@@ -414,6 +414,56 @@ def test_batch_dir_is_reused_for_an_item_that_already_has_one(audio_files, optio
     assert Path(item.midi_path).parent == existing
 
 
+# ---- 曲目级心跳 --------------------------------------------------------
+
+
+def test_track_progress_reports_index_and_that_track_s_own_fraction(audio_files, options):
+    items = audio_files("a.mp3", "b.mp3")
+    seen: list[tuple[int, int, float, str]] = []
+
+    run_batch(
+        items,
+        options,
+        deps=FakeDeps(),
+        on_track_progress=lambda index, total, fraction, text: seen.append((index, total, fraction, text)),
+    )
+
+    assert seen
+    # 批次级比例里掺了「已经跑完几首」，还原不出这一首的阶段，所以单独报
+    assert all(total == 2 for _index, total, _fraction, _text in seen)
+    second = [entry for entry in seen if entry[0] == 1]
+    assert second
+    assert min(fraction for _i, _t, fraction, _text in second) == 0.0
+    assert max(fraction for _i, _t, fraction, _text in second) == 1.0
+
+
+def test_a_done_track_records_how_long_it_took(audio_files, options):
+    (item,) = audio_files("song.mp3")
+
+    run_batch([item], options, deps=FakeDeps())
+
+    assert item.elapsed_s >= 0.0
+    # 跑完了就没有「停在哪个阶段」
+    assert item.stage == ""
+
+
+def test_a_failed_track_remembers_which_stage_it_died_in(audio_files, options):
+    items = audio_files("bad.mp3")
+    run_batch(items, options, deps=FakeDeps(fail_on={"bad.mp3"}))
+
+    assert items[0].track_status is TrackStatus.FAILED
+    # 除了失败原因，还要知道「停在分离」，用户才知道该调哪个参数
+    assert items[0].stage == "separate"
+
+
+def test_a_failure_inside_transcription_is_marked_as_transcribe(audio_files, options):
+    items = audio_files("bad.mp3")
+    run_batch(items, options, deps=FakeDeps(fail_transcribe_on={"bad.mp3"}))
+
+    assert items[0].track_status is TrackStatus.FAILED
+    assert items[0].stage == "transcribe"
+
+
 def test_an_all_retry_batch_still_reports_the_directory_it_wrote_into(audio_files, options):
     """全重试的批次一个目录都不新建，但汇总里必须有它真正写过的那个目录。"""
     (item,) = audio_files("retry.mp3")

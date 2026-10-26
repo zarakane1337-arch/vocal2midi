@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..core.pacing import STAGE_LABELS, format_duration
 from ..core.queue import Queue, QueueItem, TrackStatus
 
 log = logging.getLogger("vocal2midi.queue_panel")
@@ -158,6 +159,11 @@ class QueuePanel(QWidget):
     def _row_text(item: QueueItem) -> str:
         status = item.track_status
         text = f"{status.marker}  {item.display_name}"
+        # 「这一首花了多久」「它死在哪个阶段」只有跑过的曲目才有。
+        if status is TrackStatus.DONE and item.elapsed_s > 0:
+            text += f"    · 用时 {format_duration(item.elapsed_s)}"
+        if status is TrackStatus.FAILED and item.stage:
+            text += f"    · 停在{STAGE_LABELS.get(item.stage, item.stage)}"
         if status is TrackStatus.FAILED and item.error:
             reason = item.error.splitlines()[0]
             text += f"    — {reason[:80]}"
@@ -171,6 +177,10 @@ class QueuePanel(QWidget):
             lines.append(f"批次目录：{item.batch_dir}")
         if item.stem:
             lines.append(f"产物主名：{item.stem}")
+        if status is TrackStatus.DONE and item.elapsed_s > 0:
+            lines.append(f"用时：{format_duration(item.elapsed_s)}")
+        if status is TrackStatus.FAILED and item.stage:
+            lines.append(f"停在：{STAGE_LABELS.get(item.stage, item.stage)}")
         if status is TrackStatus.FAILED and item.error:
             lines.append(f"失败原因：{item.error}")
         if status is TrackStatus.DONE:

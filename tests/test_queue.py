@@ -272,3 +272,43 @@ def test_a_corrupted_settings_file_degrades_to_an_empty_queue(tmp_path):
 
     assert settings.queue == []
     assert Queue.from_dicts(settings.queue).total == 0
+
+
+# ---- 用时与失败阶段 ----------------------------------------------------
+
+
+def test_mark_done_records_elapsed_and_clears_stage():
+    item = QueueItem(path="a.mp3")
+    item.mark_running()
+    item.stage = "write"
+    item.mark_done(midi_path="m.mid", elapsed_s=192.4)
+    assert item.elapsed_s == pytest.approx(192.4)
+    # 成功了就没有「停在哪个阶段」这回事
+    assert item.stage == ""
+
+
+def test_mark_pending_forgets_elapsed_and_stage():
+    item = QueueItem(path="a.mp3")
+    item.mark_running()
+    item.stage = "separate"
+    item.mark_failed("坏了")
+    item.mark_pending()
+    assert item.elapsed_s == 0.0
+    assert item.stage == ""
+
+
+def test_elapsed_survives_a_save_and_reload(audio_file):
+    queue = Queue()
+    queue.add_paths([audio_file("song.mp3")])
+    queue.items[0].mark_running()
+    queue.items[0].mark_done(midi_path="m.mid", elapsed_s=65.0)
+
+    restored = Queue.from_dicts([entry.to_dict() for entry in queue.items])
+
+    assert restored.items[0].elapsed_s == pytest.approx(65.0)
+
+
+def test_a_broken_elapsed_value_is_ignored():
+    item = QueueItem.from_dict({"path": "a.mp3", "elapsed_s": "很久"})
+    assert item is not None
+    assert item.elapsed_s == 0.0
