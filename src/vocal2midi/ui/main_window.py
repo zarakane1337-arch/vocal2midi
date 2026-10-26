@@ -17,10 +17,11 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QObject, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QDragEnterEvent, QDropEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -62,12 +63,29 @@ THEME_LABELS = {"system": "跟随系统", "light": "浅色", "dark": "深色"}
 AUDIO_FILTER = "音频文件 (" + " ".join("*" + ext for ext in AUDIO_EXTS) + ");;所有文件 (*.*)"
 
 
+class _PostBridge(QObject):
+    """把子线程里的回调排到主线程执行。
+
+    这里本来用的是 `QTimer.singleShot(0, …)`：它挂在**调用线程**自己的事件
+    循环上，而 `threading.Thread` 没有 Qt 事件循环，定时器永远不会触发 ——
+    于是权重下载的进度与完成回调从未到达界面，状态会一直停在
+    「正在下载模型权重…」。信号跨线程是自动排队的，接收方是本窗口所在的线程。
+    """
+
+    invoke = Signal(object)
+
+
 class MainWindow(QMainWindow):
     def __init__(self, settings: settings_mod.Settings | None = None) -> None:
         super().__init__()
         self.settings = settings or settings_mod.Settings.load()
-        self.report = environment.inspect()
+        # 环境自检要真的 import torch、导入失败时还要等 nvidia-smi（超时 15 秒），
+        # 放在 __init__ 里会让首屏假死几秒。先占位，由后台线程补齐。
+        self.report: environment.EnvironmentReport | None = None
+        self._probing = False
         self.worker: BatchWorker | None = None
+        self._bridge = _PostBridge(self)
+        self._bridge.invoke.connect(self._run_posted)
         self.queue = Queue.from_dicts(self.settings.queue)
         self.params_rows: dict[str, ParamRow] = {}
         self.choice_rows: dict[str, ChoiceRow] = {}
@@ -85,8 +103,8 @@ class MainWindow(QMainWindow):
         self._load_settings_into_ui()
         self._apply_report()
         self._update_convert_enabled()
-        QTimer.singleShot(0, self._check_environment_on_start)
         QTimer.singleShot(0, self._verify_products_on_start)
+        self._probe_environment(first_run=True)
 
     # ==================================================================
     # 界面构建
@@ -454,15 +472,37 @@ class MainWindow(QMainWindow):
                 event.ignore()
                 return
             self.worker.cancel()
-            self.worker.wait(3000)
+            self.status_label.setText("正在停止当前曲目…")
+            # 转写这一步没法中途打断，硬等会卡住窗口；等不到就拒绝关闭，
+            # 否则 QThread 还活着而窗口先销毁，Qt 会直接 abort。
+            if not self.worker.wait(5000):
+                QMessageBox.information(
+                    self,
+                    "正在停止",
+                    "当前曲目还在收尾（转写无法中途打断），请稍候再退出。",
+                )
+                event.ignore()
+                return
         self._collect_settings().save()
         super().closeEvent(event)
 
     # ==================================================================
     # 环境
     # ==================================================================
+    def _restyle(self, widget: QWidget) -> None:
+        """改完 objectName 后重新应用样式表。"""
+        widget.style().unpolish(widget)
+        widget.style().polish(widget)
+
     def _apply_report(self) -> None:
         report = self.report
+        if report is None:
+            # 自检还在后台跑：先明确地显示「检测中」，而不是谎报「缺少依赖」。
+            self.env_badge.setText("检测中…")
+            self.env_badge.setObjectName("Status")
+            self.env_badge.setToolTip("正在后台检测依赖、torch 与模型权重")
+            self._restyle(self.env_badge)
+            return
         if report.ready:
             text = "环境就绪"
             style = "StatusOk"
@@ -485,8 +525,47 @@ class MainWindow(QMainWindow):
         else:
             self.drop_hint.setText("把音频文件拖到窗口任意位置也可以 · 首次分离会下载约 400MB 模型")
 
+    def _probe_environment(self, *, first_run: bool = False, announce: bool = False) -> None:
+        """在后台跑一次环境自检，结果回到界面线程再应用。
+
+        `environment.inspect()` 会真的 `import torch`；导入失败时还要走
+        `installer.torch_state()` 里那条 15 秒超时的 nvidia-smi 子进程。
+        放在 GUI 线程上就是首屏假死，连「检测中…」徽章都画不出来。
+        """
+        if self._probing:
+            return
+        self._probing = True
+
+        def work() -> None:
+            try:
+                report = environment.inspect()
+            except Exception:  # noqa: BLE001 - 自检失败不该拖垮窗口
+                log.exception("环境自检失败")
+                report = environment.EnvironmentReport()
+            self._post(self._on_environment_ready, report, first_run, announce)
+
+        threading.Thread(target=work, name="env-probe", daemon=True).start()
+
+    def _on_environment_ready(
+        self,
+        report: environment.EnvironmentReport,
+        first_run: bool,
+        announce: bool,
+    ) -> None:
+        self._probing = False
+        self.report = report
+        self._apply_report()
+        if announce:
+            QMessageBox.information(
+                self,
+                "环境检测",
+                report.summary() + "\n\n" + "\n".join(report.issues() or ["一切正常"]),
+            )
+        if first_run:
+            self._check_environment_on_start()
+
     def _check_environment_on_start(self) -> None:
-        if self.report.deps_ready:
+        if self.report is None or self.report.deps_ready:
             return
         missing = "、".join(label for _m, label in self.report.missing[:4]) or "核心依赖"
         reply = QMessageBox.question(
@@ -500,16 +579,13 @@ class MainWindow(QMainWindow):
             self._open_dependency_dialog()
 
     def _recheck_environment(self) -> None:
-        self.report = environment.inspect()
-        self._apply_report()
-        QMessageBox.information(self, "环境检测", self.report.summary() + "\n\n" + "\n".join(self.report.issues() or ["一切正常"]))
+        self._probe_environment(announce=True)
 
     def _open_dependency_dialog(self) -> None:
         dialog = DependencyDialog(self, auto_start=True)
         dialog.exec()
         if dialog.succeeded:
-            self.report = environment.inspect()
-            self._apply_report()
+            self._probe_environment()
 
     def _download_weights(self) -> None:
         from ..core import weights
@@ -529,8 +605,6 @@ class MainWindow(QMainWindow):
         self.status_label.setText("正在下载模型权重…")
         self.progress.setValue(0)
 
-        import threading
-
         def work() -> None:
             ok = weights.ensure_weights(
                 on_progress=lambda frac, text: self._post(self._on_progress, frac, text),
@@ -538,11 +612,10 @@ class MainWindow(QMainWindow):
             )
             self._post(self._on_weights_done, ok)
 
-        threading.Thread(target=work, daemon=True).start()
+        threading.Thread(target=work, name="weights-download", daemon=True).start()
 
     def _on_weights_done(self, ok: bool) -> None:
-        self.report = environment.inspect()
-        self._apply_report()
+        self._probe_environment()
         if ok:
             self.progress.setValue(1000)
             self.status_label.setText("模型权重已就绪")
@@ -608,8 +681,18 @@ class MainWindow(QMainWindow):
         self.log_view.appendPlainText(text)
 
     def _post(self, fn, *args) -> None:
-        """把子线程里的界面更新排到主线程执行。"""
-        QTimer.singleShot(0, lambda: fn(*args))
+        """把子线程里的界面更新排到主线程执行。
+
+        不能再用 `QTimer.singleShot`：定时器属于调用线程，`threading.Thread`
+        里没有 Qt 事件循环，回调会被静默丢弃。
+        """
+        try:
+            self._bridge.invoke.emit(lambda: fn(*args))
+        except RuntimeError:  # 窗口已在销毁途中，丢弃这次更新
+            log.debug("窗口已关闭，忽略一次界面更新")
+
+    def _run_posted(self, fn) -> None:  # 由 _bridge.invoke 在界面线程里调用
+        fn()
 
     def _update_convert_enabled(self) -> None:
         pending = len(self.queue.pending_items())
