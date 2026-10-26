@@ -14,10 +14,14 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QDoubleValidator, QIntValidator
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
+    QApplication,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPlainTextEdit,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QSlider,
@@ -258,6 +262,44 @@ class ChoiceRow(QWidget):
     @property
     def value(self) -> Any:
         return self.combo.currentText()
+
+
+class TextDialog(QDialog):
+    """只读长文本 + 一个「复制」按钮。
+
+    失败原因是要贴给别人看的（贴给作者、贴到群里），而不是让人对着
+    消息框手抄。`QMessageBox` 选不了字，所以单独做一个。
+    """
+
+    def __init__(self, title: str, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setMinimumSize(560, 320)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(10)
+
+        self.view = QPlainTextEdit(text)
+        self.view.setObjectName("Log")
+        self.view.setReadOnly(True)
+        layout.addWidget(self.view, 1)
+
+        row = QHBoxLayout()
+        row.addStretch(1)
+        self.copy_button = QPushButton("复制")
+        self.copy_button.setObjectName("Primary")
+        self.copy_button.clicked.connect(self.copy)
+        row.addWidget(self.copy_button)
+        close = QPushButton("关闭")
+        close.clicked.connect(self.accept)
+        row.addWidget(close)
+        layout.addLayout(row)
+
+    def copy(self) -> None:
+        QApplication.clipboard().setText(self.view.toPlainText())
+
+    def text(self) -> str:
+        return self.view.toPlainText()
 
 
 def scroll_page(content: QWidget = None) -> QScrollArea:  # type: ignore[assignment]

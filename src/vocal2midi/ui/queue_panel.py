@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMenu,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -76,6 +77,7 @@ class QueuePanel(QWidget):
     openProducts = Signal(object)  # QueueItem
     openBatchDir = Signal(object)  # QueueItem
     errorRequested = Signal(object)  # QueueItem，要看失败原因
+    reconvertRequested = Signal(object)  # QueueItem，已完成的要重跑
     openBatchDirRequested = Signal(str)  # 要整体取件的批次目录，空串 = 无
 
     def __init__(self, queue: Queue, parent: QWidget | None = None) -> None:
@@ -272,6 +274,9 @@ class QueuePanel(QWidget):
         rows = sorted({self.list.row(entry) for entry in self.list.selectedItems()}, reverse=True)
         if not rows:
             return
+        names = [self._item_at(row).display_name for row in rows if self._item_at(row)]
+        if not self._confirm_removal(names):
+            return
         for row in rows:
             self.queue.remove_at(row)
         self.refresh()
@@ -280,9 +285,29 @@ class QueuePanel(QWidget):
     def clear_queue(self) -> None:
         if not self.queue.total:
             return
+        names = [item.display_name for item in self.queue.items]
+        if not self._confirm_removal(names):
+            return
         self.queue.clear()
         self.refresh()
         self.changed.emit()
+
+    def _confirm_removal(self, names: list[str]) -> bool:
+        """删队列是不可撤销的，至少问一声，并说清楚不会删产物。"""
+        if not names:
+            return True
+        if len(names) == 1:
+            question = f"把「{names[0]}」从队列里移除？"
+        else:
+            question = f"把 {len(names)} 首曲目从队列里移除？"
+        reply = QMessageBox.question(
+            self,
+            "移出队列",
+            question + "\n已生成的产物不会被删除。",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return reply == QMessageBox.StandardButton.Yes
 
     # ---- 打开产物 -------------------------------------------------------
     def _item_at(self, row: int) -> QueueItem | None:
@@ -320,5 +345,10 @@ class QueuePanel(QWidget):
             act_reason = QAction("查看失败原因", self)
             act_reason.triggered.connect(lambda: self.errorRequested.emit(item))
             menu.addAction(act_reason)
+        if item.track_status is TrackStatus.DONE:
+            menu.addSeparator()
+            act_again = QAction("重新转换", self)
+            act_again.triggered.connect(lambda: self.reconvertRequested.emit(item))
+            menu.addAction(act_again)
         if menu.actions():
             menu.exec(self.list.viewport().mapToGlobal(position))

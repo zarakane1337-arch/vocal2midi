@@ -56,7 +56,7 @@ from .batch_worker import BatchWorker
 from .deps_dialog import DependencyDialog
 from .queue_panel import QueuePanel
 from .theme import THEME_DARK, THEME_LIGHT, THEME_SYSTEM, ThemeManager
-from .widgets import Card, ChoiceRow, ParamRow, make_path_label, scroll_page
+from .widgets import Card, ChoiceRow, ParamRow, TextDialog, make_path_label, scroll_page
 
 log = logging.getLogger("vocal2midi.window")
 
@@ -222,6 +222,7 @@ class MainWindow(QMainWindow):
         self.queue_panel.openProducts.connect(self._open_products)
         self.queue_panel.openBatchDir.connect(lambda item: self._open_dir(Path(item.batch_dir)))
         self.queue_panel.errorRequested.connect(self._show_track_error)
+        self.queue_panel.reconvertRequested.connect(self._reconvert_track)
         self.queue_panel.openBatchDirRequested.connect(self._open_batch_dir)
         card.body.addWidget(self.queue_panel)
 
@@ -719,7 +720,7 @@ class MainWindow(QMainWindow):
         if not self.queue.total:
             self.convert_button.setToolTip("队列为空，先添加歌曲")
         elif not pending:
-            self.convert_button.setToolTip("所有曲目都已完成，没有待转换的曲目")
+            self.convert_button.setToolTip("全部已完成；再点一次可以重新转换")
         else:
             self.convert_button.setToolTip(f"将转换 {pending} 首曲目")
 
@@ -797,13 +798,10 @@ class MainWindow(QMainWindow):
 
         items = self.queue.pending_items()
         if not items:
-            self._update_convert_enabled()
-            QMessageBox.information(
-                self,
-                "没有待转换的曲目",
-                "队列里的曲目都已经完成了。要重新转换，请先删除它再重新添加。",
-            )
-            return
+            items = self._rearm_finished_tracks()
+            if not items:
+                self._update_convert_enabled()
+                return
 
         options = self._make_options()
         self._remember(items[0].path)
@@ -828,6 +826,47 @@ class MainWindow(QMainWindow):
         self.worker.finished.connect(self._on_worker_finished)
         self._start_heartbeat()
         self.worker.start()
+
+    def _rearm_finished_tracks(self) -> list[QueueItem]:
+        """队列里没有待转换的曲目时，问一句要不要把已完成的放回队列。
+
+        3.0.0 这里弹的是「请先删除它再重新添加」：删了再加会丢掉批次目录与
+        产物主名，等于让用户从头再来。`QueueItem.mark_pending()` 本来就是为
+        这个场景写的，只是没人接上。
+        """
+        done = [i for i in self.queue.items if i.track_status is TrackStatus.DONE]
+        if not done:
+            QMessageBox.information(self, "没有待转换的曲目", "队列里没有可转换的曲目，先导入歌曲吧。")
+            return []
+        reply = QMessageBox.question(
+            self,
+            "全部已完成",
+            f"队列里 {len(done)} 首都已完成。要重新转换吗？\n产物会写进新的批次目录，不覆盖上一批。",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return []
+        for item in done:
+            item.mark_pending()
+        self.queue_panel.refresh()
+        self._save_queue()
+        return self.queue.pending_items()
+
+    def _reconvert_track(self, item: QueueItem) -> None:
+        """右键「重新转换」：放回待转换；队列里没有别的活时直接开跑。"""
+        if self.worker and self.worker.isRunning():
+            QMessageBox.information(self, "正在转换", "等当前批次结束后再重新转换这一首。")
+            return
+        others = [i for i in self.queue.pending_items() if i is not item]
+        item.mark_pending()
+        self.queue_panel.refresh()
+        self._save_queue()
+        if others:
+            self._append_log(f"已把「{item.display_name}」放回待转换；点「开始转换」会连同其他待转换曲目一起跑")
+            self._update_convert_enabled()
+            return
+        self._on_convert_clicked()
 
     def _on_track_changed(self, item: QueueItem) -> None:
         self.queue_panel.refresh()
@@ -857,12 +896,8 @@ class MainWindow(QMainWindow):
             self._update_convert_enabled()
 
     def _show_track_error(self, item: QueueItem) -> None:
-        """「查看失败原因」：直接把原因读出来，而不是去开一个不存在的产物。"""
-        QMessageBox.information(
-            self,
-            item.display_name,
-            item.error or "这首曲目没有记录失败原因。",
-        )
+        """「查看失败原因」：把原因摊开给用户，且允许直接复制。"""
+        TextDialog(item.display_name, item.error or "这首曲目没有记录失败原因。", self).exec()
 
     def _open_batch_dir(self, batch_dir: str) -> None:
         """「打开批次目录」：一次处理整批产物。"""
