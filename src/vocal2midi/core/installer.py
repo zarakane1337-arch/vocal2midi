@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -96,6 +97,9 @@ _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 # ---------------------------------------------------------------------------
 
 
+_PROGRESS_WRITE_INTERVAL = 0.1
+
+
 @dataclass
 class Progress:
     """安装进度。既回调给界面，也落盘给安装器轮询。"""
@@ -105,6 +109,9 @@ class Progress:
     on_log: Callable[[str], None] | None = None
     log_file: Path | None = None
     _started: float = field(default_factory=time.time)
+    _last_write: float = 0.0
+    _last_state: str = ""
+    _lock: threading.Lock = field(default_factory=threading.Lock)
 
     def log(self, message: str) -> None:
         log.info(message)
@@ -137,20 +144,36 @@ class Progress:
         self._write(state="done" if ok else "failed", percent=100 if ok else 0, message=message)
 
     def _write(self, state: str, percent: float | None = None, message: str = "") -> None:
+        """把进度落盘（安装器/托盘轮询读它）。
+
+        下载回调来自多个分片线程：这里既做节流（running 状态最多 10 Hz），
+        也用锁护住 `tmp → replace`，否则两个线程会同时写同一个 `.tmp`。
+        终态（done / failed）不节流，必须立刻落盘。
+        """
         if not self.progress_file:
             return
-        payload = {
-            "state": state,
-            "percent": percent,
-            "message": message,
-            "elapsed": round(time.time() - self._started, 1),
-        }
-        try:
-            tmp = self.progress_file.with_suffix(".tmp")
-            tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-            os.replace(tmp, self.progress_file)
-        except OSError:
-            pass
+        with self._lock:
+            now = time.monotonic()
+            if (
+                state == "running"
+                and self._last_state == "running"
+                and now - self._last_write < _PROGRESS_WRITE_INTERVAL
+            ):
+                return
+            self._last_write = now
+            self._last_state = state
+            payload = {
+                "state": state,
+                "percent": percent,
+                "message": message,
+                "elapsed": round(time.time() - self._started, 1),
+            }
+            try:
+                tmp = self.progress_file.with_suffix(".tmp")
+                tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+                os.replace(tmp, self.progress_file)
+            except OSError:
+                pass
 
 
 # ---------------------------------------------------------------------------

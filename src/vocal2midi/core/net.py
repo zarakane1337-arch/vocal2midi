@@ -166,13 +166,24 @@ def download(
     downloaded = [0] * workers
     lock = threading.Lock()
     done_bytes = 0
+    last_emit = [0.0]
+    # 分片线程每读一块都会报一次；不合并的话界面每秒要处理上千次 update
+    # （安装器每次 update 还要写一次 progress.json）。累积在锁内、回调放锁外，
+    # 并限到约 10 Hz；最后一帧（snapshot == total）一定发出去。
+    min_interval = 0.1
 
     def report(delta: int) -> None:
         nonlocal done_bytes
         with lock:
             done_bytes += delta
-            if on_progress:
-                on_progress(min(done_bytes, total), total)
+            snapshot = min(done_bytes, total)
+            if snapshot < total:
+                now = time.monotonic()
+                if now - last_emit[0] < min_interval:
+                    return
+                last_emit[0] = now
+        if on_progress:
+            on_progress(snapshot, total)
 
     def worker(index: int) -> None:
         start = index * span
