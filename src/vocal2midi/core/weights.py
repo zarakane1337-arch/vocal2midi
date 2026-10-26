@@ -61,13 +61,26 @@ def checkpoints_dir() -> Path:
     return paths.demucs_checkpoints_dir()
 
 
+def _is_complete(path: Path, item: ModelFile) -> bool:
+    """权重的完整性只看一件事：字节数是否等于官方公布的值。
+
+    以前只判断「大于 1 KB」，于是断电、杀进程、下载器半路退出留下的半截
+    `.th` 会被当成好的，demucs 加载时才炸，而错误是 `torch.load` 的
+    UnpicklingError —— 用户拿到的是「分离失败」四个字。
+    """
+    try:
+        return path.stat().st_size == item.size_bytes
+    except OSError:
+        return False
+
+
 def missing_files(model: str = "htdemucs_ft") -> list[ModelFile]:
     files = MODEL_FILES.get(model, HTDEMUCS_FT_FILES)
     target = checkpoints_dir()
     missing = []
     for item in files:
         path = target / item.filename
-        if not path.exists() or path.stat().st_size < 1024:
+        if not _is_complete(path, item):
             missing.append(item)
     return missing
 
@@ -96,6 +109,14 @@ def ensure_weights(
 
     for item in missing:
         dest = target_dir / item.filename
+        if dest.exists():
+            # 半截文件先删掉：留着它下载器可能「接着下」，补齐的却是一段
+            # 跟前面接不上的字节。从零开始是唯一能保证正确性的做法。
+            try:
+                dest.unlink()
+                on_log(f"发现不完整的权重，重新下载：{item.filename}")
+            except OSError:
+                pass
         sources = [ROOT_URL + item.filename] + [base + item.filename for base in FALLBACK_BASES]
         on_log(f"下载 {item.filename}")
         last_error = ""
@@ -116,6 +137,11 @@ def ensure_weights(
         if last_error:
             log.error("权重下载失败 %s：%s", item.filename, last_error)
             on_log(f"下载失败：{item.filename}（{last_error}）")
+            return False
+        if not _is_complete(dest, item):
+            got = dest.stat().st_size if dest.exists() else 0
+            log.error("权重大小不符 %s：%s != %s", item.filename, got, item.size_bytes)
+            on_log(f"下载完成但大小不符：{item.filename}（{got} / {item.size_bytes} 字节）")
             return False
         done_bytes += item.size_bytes
 
