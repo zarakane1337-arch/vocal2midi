@@ -594,7 +594,9 @@ class MainWindow(QMainWindow):
         self._probe_environment(announce=True)
 
     def _open_dependency_dialog(self) -> None:
-        dialog = DependencyDialog(self, auto_start=True)
+        # 把首屏那次自检的结果带进去：对话框里再 inspect() 一次就是重复的
+        # 「import torch / 问 nvidia-smi」，白卡两秒。
+        dialog = DependencyDialog(self, auto_start=True, report=self.report)
         dialog.exec()
         if dialog.succeeded:
             self._probe_environment()

@@ -17,9 +17,11 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -84,6 +86,9 @@ IMPORT_CHECKS: tuple[tuple[str, str], ...] = (
 )
 
 FFMPEG_WHEEL_GLOB = "ffmpeg-win64-*.exe"
+
+# 子进程一律不弹黑窗：安装器与自检跑在界面旁边，闪一个控制台很难看。
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 # ---------------------------------------------------------------------------
@@ -169,8 +174,8 @@ def has_nvidia_gpu() -> tuple[bool, str]:
             [exe, "--query-gpu=name", "--format=csv,noheader"],
             capture_output=True,
             text=True,
-            timeout=15,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            timeout=3,
+            creationflags=_NO_WINDOW,
         )
     except (OSError, subprocess.SubprocessError):
         return False, ""
@@ -189,24 +194,49 @@ def choose_torch_flavor(requested: str = "auto") -> tuple[str, str]:
     return "cpu", "未检测到 NVIDIA 显卡，安装 CPU 版本"
 
 
-def torch_state() -> dict[str, object]:
-    """当前环境里 torch 的安装情况。"""
-    state: dict[str, object] = {"installed": False, "version": None, "cuda": None, "gpu": False, "gpu_name": ""}
+def _dist_version(name: str) -> str | None:
+    """只问包元数据，不 import：装没装、什么版本，这里就够了。"""
     try:
-        import torch
-    except Exception:  # noqa: BLE001
-        ok, name = has_nvidia_gpu()
-        state["gpu"], state["gpu_name"] = ok, name
+        return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _cuda_tag(version: str | None) -> str | None:
+    """从 torch 的本地版本号里读出 CUDA 版本：`2.9.1+cu128` → `12.8`。
+
+    Windows 的 CUDA 轮子带 `+cuXXX`；PyPI 的 CPU 轮子不带后缀或带 `+cpu`。
+    """
+    match = re.search(r"\+cu(\d+)", version or "")
+    if not match:
+        return None
+    digits = match.group(1)
+    if len(digits) == 3:
+        return f"{digits[:2]}.{digits[2]}"
+    return digits
+
+
+def torch_state() -> dict[str, object]:
+    """当前环境里 torch 的安装情况。**不导入 torch。**
+
+    以前这里 `import torch` 取版本号和 CUDA 状态：导入一次要几秒（连带一整套
+    CUDA 运行库），而自检是在首屏跑 —— 用户看到的就是一个假死窗口。版本号问
+    包元数据就行，CUDA 口味看版本后缀；真正能不能用 CUDA 由 torch 在分离时
+    自己确认（docs/adr/0004-offline-first-install.md）。
+    """
+    state: dict[str, object] = {"installed": False, "version": None, "cuda": None, "gpu": False, "gpu_name": ""}
+    version = _dist_version("torch")
+    cuda = _cuda_tag(version)
+    has_gpu, gpu_name = has_nvidia_gpu()
+    if version is None:
+        state["gpu_name"] = gpu_name if has_gpu else ""
         return state
     state["installed"] = True
-    state["version"] = getattr(torch, "__version__", None)
-    try:
-        state["cuda"] = getattr(torch.version, "cuda", None)
-        state["gpu"] = bool(torch.cuda.is_available())
-        if state["gpu"]:
-            state["gpu_name"] = torch.cuda.get_device_name(0)
-    except Exception:  # noqa: BLE001
-        pass
+    state["version"] = version
+    state["cuda"] = cuda
+    # 「装了 CUDA 版 torch」+「机器上有 NVIDIA 显卡」才敢说可用；其余都算 CPU。
+    state["gpu"] = bool(cuda and has_gpu)
+    state["gpu_name"] = gpu_name if state["gpu"] else ""
     return state
 
 
@@ -289,6 +319,7 @@ def ensure_pip(python: Path, mirror: mirrors.Mirror, progress: Progress) -> None
         text=True,
         timeout=120,
         env=_pip_env(),
+        creationflags=_NO_WINDOW,
     )
     if probe.returncode == 0:
         progress.log("pip 已就绪：" + (probe.stdout or "").strip().splitlines()[0])
@@ -404,6 +435,7 @@ def resolve_wheels(
         errors="replace",
         timeout=900,
         env=_pip_env(),
+        creationflags=_NO_WINDOW,
     )
     if result.returncode != 0 or not report.exists():
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-6:]
@@ -512,6 +544,7 @@ def install_from_dir(python: Path, wheel_dir: Path, progress: Progress) -> None:
         errors="replace",
         timeout=3600,
         env=_pip_env(),
+        creationflags=_NO_WINDOW,
     )
     if result.returncode != 0:
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-8:]
@@ -531,6 +564,7 @@ def setup_ffmpeg(python: Path, progress: Progress) -> Path | None:
         text=True,
         timeout=120,
         env=_pip_env(),
+        creationflags=_NO_WINDOW,
     )
     if probe.returncode == 0:
         candidate = Path((probe.stdout or "").strip())
@@ -569,6 +603,7 @@ def self_check(python: Path, progress: Progress) -> tuple[bool, list[str]]:
         errors="replace",
         timeout=600,
         env=_pip_env(),
+        creationflags=_NO_WINDOW,
     )
     if result.returncode != 0:
         return False, [(result.stderr or result.stdout or "").strip()[-400:]]
@@ -584,6 +619,97 @@ def self_check(python: Path, progress: Progress) -> tuple[bool, list[str]]:
 # ---------------------------------------------------------------------------
 
 
+def _install_offline(python: Path, wheel_dir: Path, flavor: str, progress: Progress) -> bool:
+    """从本地 wheel 目录装全套依赖。不测速、不下载、不解析——这些才最容易失败。"""
+    progress.update(0.05, "离线安装：检查本地 wheel 目录")
+    if not wheel_dir.is_dir():
+        progress.finish(f"离线目录不存在：{wheel_dir}", ok=False)
+        return False
+    wheels = sorted(wheel_dir.glob("*.whl"))
+    if not wheels:
+        progress.finish(f"离线目录里没有 wheel 文件：{wheel_dir}", ok=False)
+        return False
+    progress.log(f"本地 wheel 数量：{len(wheels)}")
+    try:
+        install_from_dir(python, wheel_dir, progress)
+        progress.update(0.88, "配置 ffmpeg")
+        setup_ffmpeg(python, progress)
+        progress.update(0.95, "自检依赖")
+        ok, bad = self_check(python, progress)
+        if not ok:
+            raise RuntimeError("自检未通过：" + "；".join(bad[:3]))
+        mark_ready(flavor)
+        progress.log("离线安装完成")
+        progress.finish("依赖安装完成")
+        return True
+    except Exception as exc:  # noqa: BLE001 - 原因要带回界面，不能只写日志
+        log.exception("离线安装失败")
+        progress.finish(f"离线安装失败：{exc}", ok=False)
+        return False
+
+
+def make_offline_bundle(
+    dest_dir: str | Path,
+    *,
+    flavor: str = "auto",
+    force_mirror: str | None = None,
+    progress: Progress | None = None,
+) -> Path:
+    """把全部依赖下载成一个能拷走的目录（离线包）。
+
+    产物形状与 `install_dependencies(offline_dir=...)` 期望的一致：一个目录，
+    里面躺着一堆 `*.whl`。生成侧联网一次，使用侧从此不碰网络。
+    """
+    progress = progress or Progress()
+    python = paths.python_exe(windowed=False)
+    dest = Path(dest_dir)
+    dest.mkdir(parents=True, exist_ok=True)
+
+    chosen_flavor, reason = choose_torch_flavor(flavor)
+    progress.log(reason)
+
+    cache_dir = paths.ensure_dir(paths.user_cache_dir() / "install")
+    progress.update(0.02, "下载 torch（用于离线包）")
+    torch_dir = prefetch_torch(chosen_flavor, cache_dir, progress, on_progress_span=(0.02, 0.45))
+
+    if force_mirror:
+        ranking = mirrors.MirrorRanking(scores=[mirrors.MirrorScore(mirrors.get_mirror(force_mirror), 0.0, 1.0)])
+        progress.log(f"按指定镜像解析：{mirrors.get_mirror(force_mirror).name}")
+    else:
+        progress.update(0.5, "正在测速国内镜像…")
+        ranking = mirrors.get_ranking(seconds=2.5, on_log=progress.log, force=True)
+    candidates = ranking.ordered[:3] if ranking.scores else list(mirrors.MIRRORS[:3])
+
+    specs = _core_specs(chosen_flavor)
+    wheels: list[dict] = []
+    last_error = ""
+    for mirror in candidates:
+        try:
+            wheels = resolve_wheels(python, mirror, chosen_flavor, specs, cache_dir, progress, (torch_dir,))
+            break
+        except Exception as exc:  # noqa: BLE001 - 换源重试
+            last_error = f"{mirror.name}: {exc}"
+            progress.log(f"镜像 {mirror.name} 解析失败：{exc}")
+    if not wheels:
+        raise RuntimeError("没有任何镜像能解析依赖：" + last_error)
+
+    source = fetch_wheels(wheels, cache_dir, progress, on_progress_span=(0.55, 0.9))
+    copied = 0
+    for wheel in sorted(source.glob("*.whl")):
+        shutil.copy2(wheel, dest / wheel.name)
+        copied += 1
+    # torch/torchaudio 的大轮子在 prefetch 目录里；解析结果一般已含（file: URL），
+    # 这里再补一次，保证离线包在任何缓存状态下都不缺 torch。
+    for wheel in sorted(torch_dir.glob("*.whl")):
+        target = dest / wheel.name
+        if not target.exists():
+            shutil.copy2(wheel, target)
+            copied += 1
+
+    progress.finish(f"离线包已生成：{copied} 个 wheel → {dest}")
+    return dest
+
+
 def install_dependencies(
     *,
     flavor: str = "auto",
@@ -593,8 +719,14 @@ def install_dependencies(
     on_log: Callable[[str], None] | None = None,
     force_mirror: str | None = None,
     force: bool = False,
+    offline_dir: str | Path | None = None,
 ) -> bool:
-    """安装全部依赖。返回是否成功。"""
+    """安装全部依赖。返回是否成功。
+
+    `offline_dir` 指向一个装着 `*.whl` 的本地目录（用户从网盘/U 盘搬来的
+    离线包）：给了它就全程走 `--no-index`，一个网络请求都不发。
+    """
+    from .install_plan import Source, plan_install
     python = paths.python_exe(windowed=False)
     log_path = Path(log_file) if log_file else None
     if log_path is not None:
@@ -611,10 +743,22 @@ def install_dependencies(
     )
     progress.update(0.01, "检查运行环境")
 
-    if not force and deps_ready():
+    # 指定了离线目录就是明确要装：不再被「依赖已就绪」的快速通道挡回去。
+    if not force and not offline_dir and deps_ready():
         progress.log("依赖已全部就绪，无需安装")
         progress.finish("依赖已就绪")
         return True
+
+    chosen_flavor, reason = choose_torch_flavor(flavor)
+    plan = plan_install(deps_ready=False, flavor=chosen_flavor, offline_dir=offline_dir, force=force)
+    progress.log(reason)
+    for line in plan.describe():
+        progress.log(line)
+
+    # 离线：用户给了 wheel 目录，全程不联网。torch 与其余依赖都在里面，
+    # 不需要测速、不需要解析、不需要逐个下载——这三步正是最容易失败的部分。
+    if plan.source is Source.OFFLINE and plan.offline_dir is not None:
+        return _install_offline(python, plan.offline_dir, chosen_flavor, progress)
 
     if force_mirror:
         ranking = mirrors.MirrorRanking(scores=[mirrors.MirrorScore(mirrors.get_mirror(force_mirror), 0.0, 1.0)])
@@ -628,8 +772,6 @@ def install_dependencies(
         )
     candidates = ranking.ordered[:3] if ranking.scores else list(mirrors.MIRRORS[:3])
 
-    chosen_flavor, reason = choose_torch_flavor(flavor)
-    progress.log(reason)
     progress.log(f"torch 版本：{TORCH_VERSION}+{chosen_flavor}")
 
     specs = _core_specs(chosen_flavor)
@@ -642,7 +784,7 @@ def install_dependencies(
         torch_dir = prefetch_torch(chosen_flavor, cache_dir, progress, on_progress_span=(0.05, 0.2))
     except Exception as exc:  # noqa: BLE001 - 这一步失败就没有继续的意义
         log.exception("torch 轮子下载失败")
-        progress.finish(f"torch 轮子下载失败：{exc}")
+        progress.finish(f"torch 轮子下载失败：{exc}", ok=False)
         return False
     find_links: tuple[Path, ...] = (torch_dir,)
 
@@ -674,7 +816,7 @@ def install_dependencies(
             if attempt < len(candidates):
                 progress.log("切换到下一个镜像重试…")
 
-    progress.finish(f"依赖安装失败：{last_error}")
+    progress.finish(f"依赖安装失败：{last_error}", ok=False)
     return False
 
 
@@ -689,6 +831,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--progress-file", default=None, help="进度 JSON 文件路径（供安装器轮询）")
     parser.add_argument("--log-file", default=None, help="日志文件路径（供安装器滚动显示）")
     parser.add_argument("--force", action="store_true", help="即使已就绪也重新安装")
+    parser.add_argument("--offline-dir", default=None, help="从本地 wheel 目录安装（全程不联网）")
+    parser.add_argument("--make-bundle", default=None, metavar="DIR", help="把全部依赖下载到 DIR，做成可拷走的离线包")
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -702,8 +846,22 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ready": deps_ready(), "torch": state, "missing": missing_modules()}, ensure_ascii=False, indent=2))
         return 0 if deps_ready() else 1
 
-    if not args.install:
+    if not args.install and not args.make_bundle:
         parser.print_help()
+        return 0
+
+    if args.make_bundle:
+        progress = Progress(
+            progress_file=Path(args.progress_file) if args.progress_file else None,
+            on_progress=lambda frac, text: print(f"[{frac * 100:5.1f}%] {text}", flush=True),
+            on_log=lambda text: print(text, flush=True),
+        )
+        try:
+            make_offline_bundle(args.make_bundle, flavor=args.flavor, force_mirror=args.mirror, progress=progress)
+        except Exception as exc:  # noqa: BLE001 - CLI 要把原因打出来
+            log.exception("生成离线包失败")
+            progress.finish(f"生成离线包失败：{exc}", ok=False)
+            return 1
         return 0
 
     ok = install_dependencies(
@@ -712,6 +870,7 @@ def main(argv: list[str] | None = None) -> int:
         log_file=args.log_file,
         force_mirror=args.mirror,
         force=args.force,
+        offline_dir=args.offline_dir,
         on_progress=lambda frac, text: print(f"[{frac * 100:5.1f}%] {text}", flush=True),
         on_log=lambda text: print(text, flush=True),
     )

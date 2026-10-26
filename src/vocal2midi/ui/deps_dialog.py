@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
@@ -37,7 +38,12 @@ class _Bridge(QObject):
 class DependencyDialog(QDialog):
     """安装/修复依赖的进度对话框。"""
 
-    def __init__(self, parent: QWidget | None = None, auto_start: bool = True) -> None:
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        auto_start: bool = True,
+        report: environment.EnvironmentReport | None = None,
+    ) -> None:
         super().__init__(parent)
         self.setWindowTitle("依赖安装 · vocal2midi")
         self.setMinimumWidth(620)
@@ -54,9 +60,10 @@ class DependencyDialog(QDialog):
         title.setObjectName("Title")
         layout.addWidget(title)
 
-        report = environment.inspect()
+        report = report or environment.inspect()
         hint = QLabel(
-            "将自动测试国内镜像速度并从最快的源下载依赖。\n" + " · ".join(report.issues() or ["依赖看起来已经齐全，可以重新校验"])
+            "默认自动测速、从最快的镜像下载；也可以指定离线包目录，全程不联网。\n"
+            + " · ".join(report.issues() or ["依赖看起来已经齐全，可以重新校验"])
         )
         hint.setObjectName("Muted")
         hint.setWordWrap(True)
@@ -74,6 +81,17 @@ class DependencyDialog(QDialog):
 
         self.force_check = QCheckBox("强制重新安装（忽略已安装的包）")
         layout.addWidget(self.force_check)
+
+        offline_row = QHBoxLayout()
+        offline_row.setSpacing(10)
+        offline_row.addWidget(QLabel("离线包目录"))
+        self.offline_edit = QLineEdit()
+        self.offline_edit.setPlaceholderText("留空则联网安装；选择装着 *.whl 的目录则全程不联网")
+        offline_row.addWidget(self.offline_edit, 1)
+        self.offline_button = QPushButton("浏览…")
+        self.offline_button.clicked.connect(self._choose_offline_dir)
+        offline_row.addWidget(self.offline_button)
+        layout.addLayout(offline_row)
 
         self.bar = QProgressBar()
         self.bar.setRange(0, 1000)
@@ -110,6 +128,13 @@ class DependencyDialog(QDialog):
             self.start()
 
     # ---- 安装流程 -------------------------------------------------------
+    def _choose_offline_dir(self) -> None:
+        from PySide6.QtWidgets import QFileDialog
+
+        path = QFileDialog.getExistingDirectory(self, "选择离线包目录（装着 *.whl 的文件夹）")
+        if path:
+            self.offline_edit.setText(path)
+
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
             return
@@ -119,11 +144,15 @@ class DependencyDialog(QDialog):
         self.close_button.setEnabled(False)
         self.flavor_combo.setEnabled(False)
         self.force_check.setEnabled(False)
+        self.offline_edit.setEnabled(False)
+        self.offline_button.setEnabled(False)
         self.bar.setValue(0)
         self.status.setText("正在准备…")
         self.log_view.clear()
 
         flavor = str(self.flavor_combo.currentData())
+        offline_dir = self.offline_edit.text().strip() or None
+        # 「指定了离线目录」本身就是安装意愿，安装器会据此跳过「已就绪」快通道。
         force = self.force_check.isChecked()
 
         def work() -> None:
@@ -131,6 +160,7 @@ class DependencyDialog(QDialog):
                 ok = installer.install_dependencies(
                     flavor=flavor,
                     force=force,
+                    offline_dir=offline_dir,
                     on_progress=lambda frac, text: self._bridge.progress.emit(float(frac), str(text)),
                     on_log=lambda text: self._bridge.logged.emit(str(text)),
                 )
@@ -164,6 +194,8 @@ class DependencyDialog(QDialog):
         self.close_button.setEnabled(True)
         self.flavor_combo.setEnabled(True)
         self.force_check.setEnabled(True)
+        self.offline_edit.setEnabled(True)
+        self.offline_button.setEnabled(True)
 
     # ---- 生命周期 -------------------------------------------------------
     def _on_close(self) -> None:
