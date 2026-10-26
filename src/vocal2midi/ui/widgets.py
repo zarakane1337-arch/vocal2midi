@@ -4,14 +4,16 @@
     ParamRow        一行参数控件：滑块 + 可编辑输入框，双向同步
     SectionHeader   小标题
     DropArea        拖放接收区（由主窗口复用）
+    ProgressBar     百分比印在条里的进度条
+    TextDialog      只读长文本 + 复制按钮
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QDoubleValidator, QIntValidator
+from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtGui import QDoubleValidator, QIntValidator, QPainter, QPalette
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -21,6 +23,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPlainTextEdit,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -262,6 +265,50 @@ class ChoiceRow(QWidget):
     @property
     def value(self) -> Any:
         return self.combo.currentText()
+
+
+class ProgressBar(QProgressBar):
+    """百分比印在条里：压在填充块上与轨道上都要看得清。
+
+    Qt 自带的进度文字只有一种颜色，条一过文字就糊。这里自己画两遍：
+    落在填充块上的那份用 `HighlightedText`（反白），落在轨道上的那份用
+    `WindowText`，两段各按自己的底色取色，所以中途也不会有认不出的字符。
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setRange(0, 1000)
+        self.setTextVisible(False)
+
+    def percent(self) -> int:
+        span = self.maximum() - self.minimum()
+        if span <= 0:
+            return 0
+        done = (self.value() - self.minimum()) / span
+        return max(0, min(100, int(round(done * 100))))
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt 命名
+        super().paintEvent(event)
+        text = f"{self.percent()}%"
+        filled = int(round(self.width() * self.percent() / 100.0))
+        painter = QPainter(self)
+        painter.setFont(self.font())
+
+        if filled > 0:
+            painter.save()
+            painter.setClipRect(QRect(0, 0, filled, self.height()))
+            painter.setPen(self.palette().color(QPalette.ColorRole.HighlightedText))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, text)
+            painter.restore()
+
+        if filled < self.width():
+            painter.save()
+            painter.setClipRect(QRect(filled, 0, self.width() - filled, self.height()))
+            painter.setPen(self.palette().color(QPalette.ColorRole.WindowText))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, text)
+            painter.restore()
+
+        painter.end()
 
 
 class TextDialog(QDialog):

@@ -379,7 +379,7 @@ QProgressBar {{
     background: {p.track};
     border: none;
     border-radius: 5px;
-    height: 10px;
+    height: 17px;
     text-align: center;
     color: transparent;
 }}

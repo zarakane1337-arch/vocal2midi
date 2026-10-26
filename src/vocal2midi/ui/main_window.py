@@ -38,7 +38,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPlainTextEdit,
-    QProgressBar,
     QPushButton,
     QSizePolicy,
     QTabWidget,
@@ -56,7 +55,7 @@ from .batch_worker import BatchWorker
 from .deps_dialog import DependencyDialog
 from .queue_panel import QueuePanel
 from .theme import THEME_DARK, THEME_LIGHT, THEME_SYSTEM, ThemeManager
-from .widgets import Card, ChoiceRow, ParamRow, TextDialog, make_path_label, scroll_page
+from .widgets import Card, ChoiceRow, ParamRow, ProgressBar, TextDialog, make_path_label, scroll_page
 
 log = logging.getLogger("vocal2midi.window")
 
@@ -375,10 +374,8 @@ class MainWindow(QMainWindow):
         row.addWidget(self.status_label)
         layout.addLayout(row)
 
-        self.progress = QProgressBar()
-        self.progress.setRange(0, 1000)
+        self.progress = ProgressBar()
         self.progress.setValue(0)
-        self.progress.setTextVisible(False)
         layout.addWidget(self.progress)
         return bar
 
@@ -968,7 +965,6 @@ class MainWindow(QMainWindow):
             pacing.status_text(
                 index=self._track_index,
                 total=self._track_total,
-                fraction=self._track_fraction,
                 name=self._track_name,
                 heartbeat=beat,
             )

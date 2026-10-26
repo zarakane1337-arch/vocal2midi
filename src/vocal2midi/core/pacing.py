@@ -50,20 +50,21 @@ def status_text(
     *,
     index: int,
     total: int,
-    fraction: float,
     name: str,
     heartbeat: Heartbeat,
 ) -> str:
-    """界面状态行的唯一来源：等待中要看的四件事都在这一行里。
+    """界面状态行的唯一来源：除了百分比，等待中要看的三件事都在这一行里。
 
-    正常时「第 3/8 首 · 分离中 · 62% · 歌名 · 已用 1:12」；超过阈值没有新的
-    进度就换成「仍在分离 · 已 2:31」，不假装百分比还在动。
+    正常时「第 3/8 首 · 分离中 · 歌名 · 已用 1:12」；超过阈值没有新的进度就
+    换成「第 3/8 首 · 仍在分离 · 歌名 · 已 2:31」，不假装百分比还在动。
+
+    百分比不在这里出现：它印在进度条里（`ui.widgets.ProgressBar`），紧挨着
+    这一行，同一屏上重复两遍数字只会让人多看两眼。
     """
     head = f"第 {index + 1}/{total} 首"
     if heartbeat.stalled:
         return f"{head} · 仍在{heartbeat.stage_label} · {name} · 已 {heartbeat.elapsed_text()}"
-    percent = int(round(max(0.0, min(1.0, float(fraction))) * 100))
-    return f"{head} · {heartbeat.stage_label}中 · {percent}% · {name} · 已用 {heartbeat.elapsed_text()}"
+    return f"{head} · {heartbeat.stage_label}中 · {name} · 已用 {heartbeat.elapsed_text()}"
 
 
 def format_duration(seconds: float) -> str:

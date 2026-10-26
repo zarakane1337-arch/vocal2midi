@@ -230,19 +230,14 @@ def _beat(elapsed=0.0, *, stage="separate", stalled=False) -> Heartbeat:
 
 
 def test_status_text_shows_where_why_how_long():
-    text = status_text(index=2, total=8, fraction=0.70, name="a.mp3", heartbeat=_beat(65.0, stage="transcribe"))
-    assert text == "第 3/8 首 · 转写中 · 70% · a.mp3 · 已用 1:05"
-
-
-def test_status_text_switches_to_alive_when_stalled():
-    text = status_text(index=2, total=8, fraction=0.70, name="a.mp3", heartbeat=_beat(151.0, stalled=True))
-    # 卡住时不假装百分比还在动，也不写「已用」——那是给正常进度的
-    assert text == "第 3/8 首 · 仍在分离 · a.mp3 · 已 2:31"
+    text = status_text(index=2, total=8, name="a.mp3", heartbeat=_beat(65.0, stage="transcribe"))
+    assert text == "第 3/8 首 · 转写中 · a.mp3 · 已用 1:05"
+    # 百分比印在进度条里，状态行不再重复一遍
     assert "%" not in text
 
 
-def test_status_text_percent_is_clamped():
-    low = status_text(index=0, total=1, fraction=-3.0, name="a", heartbeat=_beat())
-    high = status_text(index=0, total=1, fraction=9.0, name="a", heartbeat=_beat())
-    assert "0%" in low
-    assert "100%" in high
+def test_status_text_switches_to_alive_when_stalled():
+    text = status_text(index=2, total=8, name="a.mp3", heartbeat=_beat(151.0, stalled=True))
+    # 卡住时不假装百分比还在动，也不写「已用」——那是给正常进度的
+    assert text == "第 3/8 首 · 仍在分离 · a.mp3 · 已 2:31"
+    assert "%" not in text
