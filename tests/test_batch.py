@@ -7,9 +7,21 @@
 from __future__ import annotations
 
 import threading
+import wave
 from pathlib import Path
 
 import pytest
+
+
+def write_wav(path: Path, *, frames: int = 400, channels: int = 2, width: int = 2) -> Path:
+    """写一个真的 PCM wav：复用判定会读头对帧数，假字节不算「可用的人声轨」。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(channels)
+        handle.setsampwidth(width)
+        handle.setframerate(8000)
+        handle.writeframes(b"\x00" * frames * channels * width)
+    return path
 
 from vocal2midi.core import batch as batch_mod
 from vocal2midi.core.batch import (
@@ -57,7 +69,7 @@ class FakeDeps:
         on_progress(0.5, "分离中")
         target = Path(out_dir) / f"{stem}_vocals.wav"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(b"x" * 2048)
+        write_wav(target)
         on_progress(1.0, "分离完成")
         return target
 
@@ -560,7 +572,7 @@ def test_a_stem_already_on_disk_is_not_reused(tmp_path, options):
     (tmp_path / "song.mp3").write_bytes(b"audio")
     batch_dir = make_batch_dir(options.out_dir)
     item.batch_dir = str(batch_dir)
-    (batch_dir / "song_vocals.wav").write_bytes(b"y" * 2048)
+    write_wav(batch_dir / "song_vocals.wav")
 
     run_batch([item], options, deps=FakeDeps())
 
@@ -575,7 +587,7 @@ def test_existing_vocals_are_reused_so_separation_is_skipped(audio_files, option
     batch_dir = make_batch_dir(options.out_dir)
     item.batch_dir = str(batch_dir)
     item.stem = "song"
-    (batch_dir / "song_vocals.wav").write_bytes(b"y" * 2048)
+    write_wav(batch_dir / "song_vocals.wav")
     deps = FakeDeps()
 
     run_batch([item], options, deps=deps)
@@ -591,7 +603,7 @@ def test_overwrite_forces_separation_again(audio_files, tmp_path):
     batch_dir = make_batch_dir(options.out_dir)
     item.batch_dir = str(batch_dir)
     item.stem = "song"
-    (batch_dir / "song_vocals.wav").write_bytes(b"y" * 2048)
+    write_wav(batch_dir / "song_vocals.wav")
     deps = FakeDeps()
 
     run_batch([item], options, deps=deps)
@@ -703,7 +715,7 @@ def test_pipeline_deps_reuses_one_separator_session_across_tracks(monkeypatch, a
         sessions.append(kwargs.get("session"))
         target = Path(out_dir) / f"{kwargs['stem']}_vocals.wav"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(b"x" * 2048)
+        write_wav(target)
         return target
 
     monkeypatch.setattr(batch_mod.transcription, "transcribe_file", lambda *a, **k: (Path("m.mid"), []))

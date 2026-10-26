@@ -8,12 +8,24 @@
 from __future__ import annotations
 
 import threading
+import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from vocal2midi.core import separation
 from vocal2midi.core.cancellation import Cancelled
+
+
+def write_wav(path: Path, *, frames: int = 400, channels: int = 2, width: int = 2) -> Path:
+    """写一个真的 PCM wav：复用判定现在会读头对帧数，假字节过不了。"""
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(channels)
+        handle.setsampwidth(width)
+        handle.setframerate(8000)
+        handle.writeframes(b"\x00" * frames * channels * width)
+    return path
 
 
 class FakeTensor:
@@ -77,10 +89,27 @@ def test_is_reusable_vocals_rejects_a_truncated_file(tmp_path):
     assert separation.is_reusable_vocals(target) is False
 
 
-def test_is_reusable_vocals_accepts_a_plausible_file(tmp_path):
-    target = tmp_path / "ok.wav"
-    target.write_bytes(b"x" * (separation.MIN_VOCALS_BYTES + 1))
+def test_is_reusable_vocals_accepts_a_complete_wav(tmp_path):
+    target = write_wav(tmp_path / "ok.wav")
     assert separation.is_reusable_vocals(target) is True
+
+
+def test_is_reusable_vocals_rejects_a_half_written_wav(tmp_path):
+    """头里写着 400 帧，数据只写了一半 —— 3.0.0 会把这种文件当成品。"""
+    target = write_wav(tmp_path / "cut.wav")
+    data = target.read_bytes()
+    target.write_bytes(data[: len(data) // 2])
+    assert separation.is_reusable_vocals(target) is False
+
+
+def test_is_reusable_vocals_rejects_bytes_that_are_not_a_wav(tmp_path):
+    target = tmp_path / "junk.wav"
+    target.write_bytes(b"x" * (separation.MIN_VOCALS_BYTES + 1))
+    assert separation.is_reusable_vocals(target) is False
+
+
+def test_wav_is_complete_never_raises_on_a_missing_file(tmp_path):
+    assert separation.wav_is_complete(tmp_path / "missing.wav") is False
 
 
 def test_reuse_only_looks_in_the_given_directory(tmp_path):
@@ -178,8 +207,41 @@ def test_session_writes_vocals_to_the_given_target(tmp_path):
 
     assert returned == target
     assert target.exists()
-    assert target.stat().st_size > 0
+    assert separation.wav_is_complete(target)
     assert separator.calls == [str(audio)]
+
+
+def test_session_cleans_up_the_part_file(tmp_path):
+    """先写 .part 再替换，成功之后不能留下临时文件。"""
+    audio = tmp_path / "in.wav"
+    audio.write_bytes(b"fake")
+    session = separation.SeparatorSession(FakeSeparator())
+    target = tmp_path / "song_vocals.wav"
+
+    session.separate_to(audio, target)
+
+    leftovers = [p.name for p in tmp_path.glob("*.part*")]
+    assert leftovers == []
+
+
+def test_session_keeps_the_old_target_when_writing_fails(tmp_path, monkeypatch):
+    """写到一半炸了：宁可没有产物，也不能留下一个能被复用的半截 wav。"""
+    audio = tmp_path / "in.wav"
+    audio.write_bytes(b"fake")
+    session = separation.SeparatorSession(FakeSeparator())
+    target = tmp_path / "song_vocals.wav"
+
+    import soundfile as sf
+
+    def explode(*args, **kwargs):
+        raise OSError("磁盘满了")
+
+    monkeypatch.setattr(sf, "write", explode)
+    with pytest.raises(OSError):
+        session.separate_to(audio, target)
+
+    assert target.exists() is False
+    assert [p.name for p in tmp_path.glob("*.part*")] == []
 
 
 # ---- separate_vocals 的编排 -------------------------------------------
@@ -190,7 +252,7 @@ def test_separate_vocals_reuses_an_existing_track(tmp_path):
     audio.write_bytes(b"fake")
     out_dir = tmp_path / "out"
     out_dir.mkdir()
-    (out_dir / "song_vocals.wav").write_bytes(b"x" * 4096)
+    write_wav(out_dir / "song_vocals.wav")
 
     session = separation.SeparatorSession(FakeSeparator())
     result = separation.separate_vocals(audio, out_dir, session=session)
@@ -204,7 +266,7 @@ def test_separate_vocals_ignores_the_cache_when_overwrite_is_set(tmp_path):
     audio.write_bytes(b"fake")
     out_dir = tmp_path / "out"
     out_dir.mkdir()
-    (out_dir / "song_vocals.wav").write_bytes(b"x" * 4096)
+    write_wav(out_dir / "song_vocals.wav")
 
     session = separation.SeparatorSession(FakeSeparator())
     separation.separate_vocals(audio, out_dir, overwrite=True, session=session)

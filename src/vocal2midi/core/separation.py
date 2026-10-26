@@ -15,7 +15,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
+import wave
 from pathlib import Path
 from typing import Callable, Protocol
 
@@ -86,8 +88,31 @@ def is_reusable_vocals(target: str | Path) -> bool:
     """已有的人声轨是否可以直接用。只看文件本身，不问它从哪来。"""
     target = Path(target)
     try:
-        return target.is_file() and target.stat().st_size > MIN_VOCALS_BYTES
+        if not target.is_file() or target.stat().st_size <= MIN_VOCALS_BYTES:
+            return False
     except OSError:
+        return False
+    return wav_is_complete(target)
+
+
+def wav_is_complete(target: str | Path) -> bool:
+    """wav 头里声明了多少帧，文件里就真有那么多帧吗？
+
+    3.0.0 直接 `sf.write` 到最终路径：进程被杀（关窗口、断电、取消）会留下
+    一个**头完整、数据不全**的文件。而复用判定只看大小，于是这种半截货会
+    被当成成品，重试时不再重新分离，转写拿到的是残缺音频。现在写出改为
+    「先写 .part 再原子替换」，这条校验负责兜住旧版本留下的残文件。
+
+    用标准库 `wave` 读头：本项目的 wav 一律是 `sf.write` 默认的 PCM_16，
+    读不了（比如 FLOAT 子类型）就当作不可信、重新分离 —— 多算一次总比
+    拿半首歌去转写强。
+    """
+    try:
+        with wave.open(str(target), "rb") as handle:
+            frames = handle.getnframes()
+            frame_bytes = handle.getsampwidth() * handle.getnchannels()
+        return frames > 0 and frame_bytes > 0 and target.stat().st_size >= frames * frame_bytes
+    except (OSError, EOFError, ValueError, wave.Error):
         return False
 
 
@@ -191,7 +216,19 @@ class SeparatorSession:
 
         # demucs 返回 [channels, samples] 的 tensor，soundfile 需要 [samples, channels]
         data = vocals.detach().cpu().numpy()
-        sf.write(str(target), data.T, int(self.separator.samplerate))
+        # 先写临时文件再原子替换：直接写最终路径的话，中途被杀会留下一个
+        # 能被「复用」判定接受的半截 wav，后续重试就会拿它去转写。
+        # 临时文件保留 .wav 后缀：soundfile 靠后缀猜容器格式。
+        part = target.with_name(target.stem + ".part.wav")
+        try:
+            sf.write(str(part), data.T, int(self.separator.samplerate))
+            os.replace(part, target)
+        finally:
+            if part.exists():
+                try:
+                    part.unlink()
+                except OSError:
+                    log.debug("清理临时人声轨失败：%s", part)
         if self._on_progress:
             self._on_progress(1.0, "人声分离完成")
         log.info("人声轨已写出：%s", target)
