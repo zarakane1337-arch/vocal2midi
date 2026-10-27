@@ -26,7 +26,9 @@ _DIR_MODE = 0o755
 
 
 def _mkdtemp(suffix: str | None = None, prefix: str | None = None, dir: str | None = None) -> str:
-    base = dir or tempfile.gettempdir()
+    # 默认落到 .cache/tmp，而不是 gettempdir()：某些环境里 TEMP 没设，
+    # gettempdir() 会退回当前工作目录，跑一次测试就在仓库根目录留一堆 tmp*。
+    base = dir or _TMP_ROOT
     os.makedirs(base, mode=_DIR_MODE, exist_ok=True)
     for _ in range(100):
         path = os.path.join(base, (prefix or "tmp") + uuid.uuid4().hex[:12] + (suffix or ""))

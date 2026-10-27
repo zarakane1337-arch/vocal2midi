@@ -782,6 +782,15 @@ class MainWindow(QMainWindow):
             if reply != QMessageBox.StandardButton.Yes:
                 return
 
+        if self.report is None:
+            # 自检在后台线程里跑，回到上次队列的用户可能比它先动手。
+            QMessageBox.information(
+                self,
+                "还在检测环境",
+                "环境自检还没结束，稍等一两秒再点「开始转换」。",
+            )
+            return
+
         if self.report.missing:
             QMessageBox.warning(
                 self,
@@ -830,6 +839,10 @@ class MainWindow(QMainWindow):
         3.0.0 这里弹的是「请先删除它再重新添加」：删了再加会丢掉批次目录与
         产物主名，等于让用户从头再来。`QueueItem.mark_pending()` 本来就是为
         这个场景写的，只是没人接上。
+
+        放回队列时**刻意保留** `batch_dir` 与 `stem`：一首曲目重跑写回它自己
+        的批次目录与主名，覆盖上一批的产物，已经分离好的人声轨还能直接复用。
+        这与「新批次不复用别人目录」不冲突——回到的是它自己的目录。
         """
         done = [i for i in self.queue.items if i.track_status is TrackStatus.DONE]
         if not done:
@@ -838,7 +851,8 @@ class MainWindow(QMainWindow):
         reply = QMessageBox.question(
             self,
             "全部已完成",
-            f"队列里 {len(done)} 首都已完成。要重新转换吗？\n产物会写进新的批次目录，不覆盖上一批。",
+            f"队列里 {len(done)} 首都已完成。要重新转换吗？\n"
+            "会写回它们各自的批次目录并覆盖上一批产物；人声轨已分离好的会直接复用。",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -851,7 +865,10 @@ class MainWindow(QMainWindow):
         return self.queue.pending_items()
 
     def _reconvert_track(self, item: QueueItem) -> None:
-        """右键「重新转换」：放回待转换；队列里没有别的活时直接开跑。"""
+        """右键「重新转换」：放回待转换；队列里没有别的活时直接开跑。
+
+        写回它自己的批次目录与主名，覆盖上一批产物；人声轨还在就直接复用。
+        """
         if self.worker and self.worker.isRunning():
             QMessageBox.information(self, "正在转换", "等当前批次结束后再重新转换这一首。")
             return
@@ -1079,15 +1096,21 @@ class MainWindow(QMainWindow):
 
     def _show_about(self) -> None:
         report = self.report
+        if report is None:
+            detail = "<p>正在后台检测环境…</p>"
+        else:
+            detail = (
+                f"<p>Python {report.python_version}<br>"
+                f"torch {report.torch_version or '未安装'}"
+                f"{'（CUDA ' + report.cuda_version + '）' if report.cuda_version else ''}<br>"
+                f"{'GPU：' + report.gpu_name if report.gpu_available else '运行设备：CPU'}</p>"
+            )
         QMessageBox.about(
             self,
             "关于 vocal2midi",
             f"<h3>vocal2midi {__version__}</h3>"
             "<p>人声分离（Demucs） + 人声转 MIDI（SwiftF0）</p>"
-            f"<p>Python {report.python_version}<br>"
-            f"torch {report.torch_version or '未安装'}"
-            f"{'（CUDA ' + report.cuda_version + '）' if report.cuda_version else ''}<br>"
-            f"{'GPU：' + report.gpu_name if report.gpu_available else '运行设备：CPU'}</p>"
+            f"{detail}"
             f"<p>设置文件：{paths.settings_file()}</p>",
         )
 
