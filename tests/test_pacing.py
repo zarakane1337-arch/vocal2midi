@@ -145,6 +145,30 @@ def test_one_interval_is_not_enough_for_adaptation():
     assert pacer.threshold() == pytest.approx(STALL_FLOOR_S)
 
 
+def test_stage_switch_drops_the_old_stage_cadence():
+    pacer = Pacer()
+    pacer.begin_track(0.0)
+    for step in range(1, 6):
+        pacer.observe(step * 10.0, step * 0.05)  # 分离阶段间隔 10s，阈值 30s
+    assert pacer.threshold() == pytest.approx(30.0)
+
+    pacer.observe(51.0, STAGE_WEIGHTS["separate"] + 0.01)  # 进入转写
+    assert pacer.heartbeat(51.0).stage == "transcribe"
+    assert pacer.threshold() == pytest.approx(STALL_FLOOR_S)
+
+
+def test_threshold_uses_eight_most_recent_intervals():
+    """窗口装的是间隔本身：8 个间隔都要参与中位数。"""
+    pacer = Pacer()
+    pacer.begin_track(0.0)
+    now = 0.0
+    for gap in (9.0, 1.0, 1.0, 1.0, 1.0, 9.0, 9.0, 9.0):
+        now += gap
+        pacer.observe(now, pacer._last_fraction + 0.01)
+    # 8 个间隔排序后中位数为 5，阈值 = max(10, 3 * 5) = 15。
+    assert pacer.threshold() == pytest.approx(15.0)
+
+
 def test_a_backwards_fraction_is_not_progress():
     """阶段切换时批次报出的比例可能短暂回退，那不叫「还活着」。"""
     pacer = Pacer()

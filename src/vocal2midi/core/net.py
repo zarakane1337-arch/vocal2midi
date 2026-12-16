@@ -15,6 +15,8 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import re
+import shutil
 import threading
 import time
 import urllib.error
@@ -32,6 +34,10 @@ DEFAULT_CONNECTIONS = 8
 
 class DownloadError(RuntimeError):
     """下载失败。"""
+
+
+class _RangeError(DownloadError):
+    """服务端没有按请求的字节范围返回，重试同一分片没有意义。"""
 
 
 @dataclass
@@ -86,13 +92,17 @@ def _download_range(
     cancel: threading.Event,
     on_chunk: Callable[[int], None],
     retries: int = 4,
+    total_size: int | None = None,
 ) -> None:
     """下载 [start, end] 闭区间到 part_path，已存在则续传。"""
     expected = end - start + 1
     attempt = 0
     while True:
         have = part_path.stat().st_size if part_path.exists() else 0
-        if have >= expected:
+        if have > expected:
+            part_path.unlink(missing_ok=True)
+            have = 0
+        if have == expected:
             return
         if cancel.is_set():
             raise DownloadError("已取消")
@@ -102,12 +112,44 @@ def _download_range(
             with _request(url, method="GET", headers=headers, timeout=60.0) as resp:
                 if resp.status not in (200, 206):
                     raise DownloadError(f"HTTP {resp.status}")
-                mode = "ab" if have else "wb"
+                if resp.status == 200:
+                    # Range 被忽略时，200 响应永远是「从文件开头开始的整包」。
+                    # 只有单连接、从 0 开始的分片可以直接截取第一段；其他
+                    # 分片若把整包开头追加进去，最终会拼出重复且错误的文件。
+                    if start != 0:
+                        raise _RangeError("服务端忽略了 Range 请求（返回 200）")
+                    have = 0
+                    offset = 0
+                    mode = "wb"
+                else:
+                    content_range = resp.headers.get("Content-Range") or ""
+                    match = re.match(r"bytes\s+(\d+)-(\d+)/(\d+|\*)", content_range.strip())
+                    if not match:
+                        raise _RangeError("206 响应缺少合法的 Content-Range")
+                    got_start = int(match.group(1))
+                    got_end = int(match.group(2))
+                    if got_start != offset or got_end < got_start:
+                        raise _RangeError(
+                            f"Content-Range 起点不符：请求 {offset}，收到 {got_start}"
+                        )
+                    got_total = match.group(3)
+                    if (
+                        total_size is not None
+                        and got_total != "*"
+                        and int(got_total) != total_size
+                    ):
+                        raise _RangeError(
+                            f"Content-Range 总长度不符：期望 {total_size}，收到 {got_total}"
+                        )
+                    mode = "ab" if have else "wb"
                 with part_path.open(mode) as fh:
                     while True:
                         if cancel.is_set():
                             raise DownloadError("已取消")
-                        block = resp.read(CHUNK)
+                        remaining = expected - have
+                        if remaining <= 0:
+                            break
+                        block = resp.read(min(CHUNK, remaining))
                         if not block:
                             break
                         fh.write(block)
@@ -118,7 +160,11 @@ def _download_range(
             if part_path.stat().st_size >= expected:
                 return
             raise DownloadError("连接提前结束")
+        except _RangeError:
+            raise
         except Exception as exc:  # noqa: BLE001
+            if cancel.is_set():
+                raise DownloadError("已取消") from exc
             attempt += 1
             if attempt > retries:
                 raise DownloadError(f"分片下载失败（{start}-{end}）：{exc}") from exc
@@ -140,13 +186,19 @@ def download(
     """把 url 下载到 dest（自动多连接 + 续传 + 校验）。"""
     dest = Path(dest)
     cancel = cancel or threading.Event()
-    if dest.exists() and dest.stat().st_size >= min_size:
-        if not expected_sha256 or _sha256(dest) == expected_sha256.lower():
+    parts_dir = dest.parent / (dest.name + ".parts")
+    if dest.exists():
+        if expected_sha256 and _sha256(dest) == expected_sha256.lower():
             size = dest.stat().st_size
             if on_progress:
                 on_progress(size, size)
             return DownloadResult(dest, size, 0.001, from_cache=True)
-        log.warning("缓存文件校验不符，重新下载：%s", dest)
+        # 没给摘要的缓存无法证明内容正确；摘要不符的更是坏文件。两种情况都
+        # 必须连同旧分片一起清掉，否则重试仍会命中旧数据。
+        log.warning("缓存文件无法验证或校验不符，重新下载：%s", dest)
+        dest.unlink(missing_ok=True)
+        if parts_dir.exists():
+            shutil.rmtree(parts_dir, ignore_errors=True)
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     total, ranged = remote_size(url, timeout=timeout)
@@ -154,7 +206,6 @@ def download(
         raise DownloadError(f"文件大小未知：{url}")
 
     started = time.monotonic()
-    parts_dir = dest.parent / (dest.name + ".parts")
     parts_dir.mkdir(parents=True, exist_ok=True)
 
     workers = max(1, int(connections)) if ranged else 1
@@ -197,7 +248,7 @@ def download(
             downloaded[index] = have
             report(have)
         try:
-            _download_range(url, start, end, part, cancel, report)
+            _download_range(url, start, end, part, cancel, report, total_size=total)
         except Exception as exc:  # noqa: BLE001 - 取消/失败都交给主线程统一处理
             errors.append(exc)
 
@@ -229,11 +280,14 @@ def download(
     assembled = tmp.stat().st_size
     if assembled != total:
         tmp.unlink(missing_ok=True)
+        shutil.rmtree(parts_dir, ignore_errors=True)
         raise DownloadError(f"文件大小不符：期望 {total}，实际 {assembled}")
     if expected_sha256:
         actual = _sha256(tmp)
         if actual != expected_sha256.lower():
             tmp.unlink(missing_ok=True)
+            # 保留完整坏分片会让下一次下载直接重新拼出同一份坏文件。
+            shutil.rmtree(parts_dir, ignore_errors=True)
             raise DownloadError(f"sha256 校验失败：期望 {expected_sha256[:12]}…，实际 {actual[:12]}…")
     os.replace(tmp, dest)
     for index in range(workers):

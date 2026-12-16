@@ -53,9 +53,30 @@ class Settings:
     def __post_init__(self) -> None:
         if self.theme not in THEMES:
             self.theme = "system"
+        if not isinstance(self.model, str):
+            self.model = "htdemucs_ft"
+        if not isinstance(self.device, str):
+            self.device = "auto"
+        for name, default in (("vocals_only", False), ("overwrite", False), ("write_csv", True)):
+            if not isinstance(getattr(self, name), bool):
+                setattr(self, name, default)
+        if not isinstance(self.output_dir, str):
+            self.output_dir = ""
+        if not isinstance(self.custom_params, str):
+            self.custom_params = ""
+        if not isinstance(self.recent_files, list):
+            self.recent_files = []
         self.recent_files = [p for p in self.recent_files if isinstance(p, str)][:8]
         if not isinstance(self.queue, list):
             self.queue = []
+        if not isinstance(self.params, dict):
+            self.params = {}
+        if isinstance(self.window_width, bool) or not isinstance(self.window_width, (int, float)):
+            self.window_width = 980
+        if isinstance(self.window_height, bool) or not isinstance(self.window_height, (int, float)):
+            self.window_height = 760
+        self.window_width = max(880, int(self.window_width))
+        self.window_height = max(640, int(self.window_height))
 
     # ---- 读写 -----------------------------------------------------------
     @classmethod
@@ -65,8 +86,11 @@ class Settings:
             return cls()
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, TypeError) as exc:
             log.warning("设置文件读取失败，使用默认值：%s", exc)
+            return cls()
+        if not isinstance(payload, dict):
+            log.warning("设置文件顶层不是对象，使用默认值")
             return cls()
         known = {f.name for f in fields(cls)}
         data = {k: v for k, v in payload.items() if k in known}
@@ -76,7 +100,7 @@ class Settings:
             data.pop("params", None)
         try:
             return cls(**data)
-        except TypeError as exc:
+        except (TypeError, ValueError) as exc:
             log.warning("设置文件字段异常，使用默认值：%s", exc)
             return cls()
 
@@ -93,10 +117,8 @@ class Settings:
     # ---- 便捷方法 -------------------------------------------------------
     def resolved_output_dir(self) -> Path:
         if self.output_dir:
-            candidate = Path(self.output_dir)
-            if candidate.is_absolute():
-                return candidate
-        return paths.default_output_dir()
+            return Path(self.output_dir).expanduser().resolve()
+        return paths.default_output_dir().resolve()
 
     def remember_file(self, file_path: str | Path) -> None:
         text = str(file_path)

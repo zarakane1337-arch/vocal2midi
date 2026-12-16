@@ -102,6 +102,14 @@ def test_is_reusable_vocals_rejects_a_half_written_wav(tmp_path):
     assert separation.is_reusable_vocals(target) is False
 
 
+def test_wav_check_rejects_tail_truncation_hidden_by_riff_header(tmp_path):
+    target = write_wav(tmp_path / "short-tail.wav")
+    data = target.read_bytes()
+    # 只截 20 字节：旧实现拿总文件大小与帧数据量比较，会被 44 字节头余量骗过。
+    target.write_bytes(data[:-20])
+    assert separation.wav_is_complete(target) is False
+
+
 def test_is_reusable_vocals_rejects_bytes_that_are_not_a_wav(tmp_path):
     target = tmp_path / "junk.wav"
     target.write_bytes(b"x" * (separation.MIN_VOCALS_BYTES + 1))
@@ -194,6 +202,27 @@ def test_session_turns_interrupt_into_cancelled(tmp_path):
 
     with pytest.raises(Cancelled):
         session.separate_to(audio, tmp_path / "out.wav")
+
+
+def test_separation_progress_counts_all_submodels():
+    seen: list[float] = []
+    callback = separation.make_abort_callback(
+        threading.Event(), on_progress=lambda frac, _text: seen.append(frac)
+    )
+    for model_index, offset in ((0, 0), (0, 50), (1, 0), (1, 100), (3, 100)):
+        callback(
+            {
+                "state": "start",
+                "audio_length": 100,
+                "segment_offset": offset,
+                "model_idx_in_bag": model_index,
+                "models": 4,
+            }
+        )
+    assert seen == sorted(seen)
+    assert seen[0] == pytest.approx(0.2)
+    assert seen[-1] == pytest.approx(0.9)
+    assert len(set(seen)) == len(seen)
 
 
 def test_session_writes_vocals_to_the_given_target(tmp_path):

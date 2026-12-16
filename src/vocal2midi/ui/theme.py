@@ -548,12 +548,17 @@ class ThemeManager(QObject):
         """应用主题模式（system/light/dark），返回实际生效主题。"""
         mode = mode if mode in (THEME_SYSTEM, THEME_LIGHT, THEME_DARK) else THEME_SYSTEM
         self._mode = mode
+        if mode == THEME_SYSTEM:
+            # 清掉之前手动模式写入的覆盖，否则 Qt 会把显式 Light/Dark 当作
+            # 应用偏好，既不再跟随系统，也会让 detect_system_theme 读回旧值。
+            self._clear_native_hints()
         target = detect_system_theme(self._app) if mode == THEME_SYSTEM else mode
         self._apply_palette(PALETTES[target])
         self._listen_system(mode == THEME_SYSTEM)
         if target != self._effective:
             self._effective = target
-        self._apply_native_hints(target == THEME_DARK)
+        if mode != THEME_SYSTEM:
+            self._apply_native_hints(target == THEME_DARK)
         self.themeChanged.emit(target)
         return target
 
@@ -567,7 +572,6 @@ class ThemeManager(QObject):
         log.info("系统主题变化 → %s", target)
         self._effective = target
         self._apply_palette(PALETTES[target])
-        self._apply_native_hints(target == THEME_DARK)
         self.themeChanged.emit(target)
 
     # ---- 内部 -----------------------------------------------------------
@@ -595,6 +599,13 @@ class ThemeManager(QObject):
             self._app.styleHints().setColorScheme(
                 Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light
             )
+        except Exception:  # noqa: BLE001 - Qt < 6.5
+            pass
+
+    def _clear_native_hints(self) -> None:
+        """撤销显式配色覆盖，恢复由系统决定深浅色。"""
+        try:
+            self._app.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
         except Exception:  # noqa: BLE001 - Qt < 6.5
             pass
 

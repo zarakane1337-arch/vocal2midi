@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -100,14 +101,18 @@ csv_file = names.csv_file
 def make_batch_dir(root: str | Path, now: datetime | None = None) -> Path:
     """在输出根目录下新建一个时间戳目录，同名时追加序号。"""
     root = Path(root)
+    if root.exists() and not root.is_dir():
+        raise NotADirectoryError(f"输出路径不是目录：{root}")
     stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
-    candidate = root / stamp
     suffix = 2
-    while candidate.exists():
-        candidate = root / f"{stamp}-{suffix}"
-        suffix += 1
-    candidate.mkdir(parents=True, exist_ok=True)
-    return candidate
+    while True:
+        candidate = root / (stamp if suffix == 2 else f"{stamp}-{suffix}")
+        try:
+            # 独占创建：多实例同一秒启动时也只有一个能拿到这个名字。
+            candidate.mkdir(parents=True, exist_ok=False)
+            return candidate
+        except FileExistsError:
+            suffix += 1
 
 
 # ---- 结果 --------------------------------------------------------------
@@ -195,7 +200,7 @@ class BatchRunner:
     # ---- 批次目录 -------------------------------------------------------
     def _ensure_batch_dir(self) -> Path:
         if self._batch_dir is None:
-            self._batch_dir = make_batch_dir(self.options.out_dir)
+            self._batch_dir = make_batch_dir(Path(self.options.out_dir).expanduser().resolve())
             log.info("本次批次目录：%s", self._batch_dir)
             self._on_log(f"批次目录：{self._batch_dir}")
         return self._batch_dir
@@ -203,8 +208,9 @@ class BatchRunner:
     def _dir_for(self, item: QueueItem) -> Path:
         """曲目自己的批次目录；没有就分一个（重试会沿用已有的）。"""
         if item.batch_dir:
-            target = Path(item.batch_dir)
+            target = Path(item.batch_dir).expanduser().resolve()
             target.mkdir(parents=True, exist_ok=True)
+            item.batch_dir = str(target)
             return target
         target = self._ensure_batch_dir()
         item.batch_dir = str(target)
@@ -216,18 +222,32 @@ class BatchRunner:
         重试的曲目已经有主名，直接用——否则它会换到一个新主名上，上次的
         产物就成了没人认领的孤儿。
         """
-        claimed = self._claimed.setdefault(str(out_dir), set())
+        dir_key = os.path.normcase(os.path.abspath(str(out_dir)))
+        claimed = self._claimed.setdefault(dir_key, set())
+
+        def stem_key(value: str) -> str:
+            # Windows 文件系统不区分大小写；Linux 上也保守地避免仅大小写不同的主名。
+            return value.casefold()
+
         if item.stem:
-            claimed.add(item.stem)
-            return item.stem
+            key = stem_key(item.stem)
+            # 同一个 Runner 内（即使前一首在写文件前就失败）也不能让两首曲目
+            # 仅靠大小写不同的主名占住同一组产物。
+            if key not in claimed:
+                claimed.add(key)
+                return item.stem
+            item.stem = ""
+            item.vocals_path = ""
+            item.midi_path = ""
+            item.csv_path = ""
 
         base = Path(item.path).stem or "track"
         stem = base
         index = 2
-        while stem in claimed or self._stem_taken(out_dir, stem):
+        while stem_key(stem) in claimed or self._stem_taken(out_dir, stem):
             stem = f"{base}-{index}"
             index += 1
-        claimed.add(stem)
+        claimed.add(stem_key(stem))
         item.stem = stem
         return stem
 
@@ -253,6 +273,7 @@ class BatchRunner:
             if self._cancel.is_set():
                 result.cancelled = True
                 break
+            track_started = time.monotonic()
             try:
                 self._run_one(index, total, item)
             except Cancelled:
@@ -265,6 +286,7 @@ class BatchRunner:
             except Exception as exc:  # noqa: BLE001 - 单首失败不能中断整批
                 log.error("曲目失败 %s：%s", item.path, exc)
                 item.mark_failed(str(exc) or exc.__class__.__name__)
+                item.elapsed_s = max(0.0, time.monotonic() - track_started)
                 self._on_track(item)
                 result.failed.append(BatchFailure(item=item, reason=item.error))
                 self._on_log(f"失败：{item.display_name} — {item.error}")
@@ -332,14 +354,29 @@ class BatchRunner:
 
         item.stage = "transcribe"
         self._emit(index, total, SEPARATE_END, f"转写中 · {item.display_name}")
+
+        def on_transcribe_progress(frac: float, text: str) -> None:
+            frac = max(0.0, min(1.0, frac))
+            if frac >= 1.0:
+                # PipelineDeps 在写 CSV 之前报 1.0；这样 CSV 写失败能如实标成写盘阶段。
+                item.stage = "write"
+            self._emit(
+                index,
+                total,
+                SEPARATE_END + STAGE_WEIGHTS["transcribe"] * frac,
+                text,
+            )
+
+        if not self.options.vocals_only:
+            # 先记下已成功分离的人声轨；后续转写/写盘失败时，重试才能认出它
+            # 是自己的人声轨并安全复用。
+            item.vocals_path = str(vocals)
         outcome = self.deps.transcribe(
             vocals,
             out_dir,
             stem,
             self.options,
-            lambda frac, text: self._emit(
-                index, total, SEPARATE_END + STAGE_WEIGHTS["transcribe"] * max(0.0, min(1.0, frac)), text
-            ),
+            on_transcribe_progress,
             self._cancel,
         )
         if self._cancel.is_set():
@@ -410,7 +447,7 @@ class PipelineDeps:
         )
         if cancel_event.is_set():
             raise Cancelled("已取消")
-        on_progress(0.9, f"转写完成，共 {len(events)} 个音符")
+        on_progress(1.0, f"转写完成，共 {len(events)} 个音符")
 
         out_csv: Path | None = None
         if options.write_csv:

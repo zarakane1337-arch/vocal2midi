@@ -30,6 +30,7 @@ BEND_UNITS_PER_SEMITONE = 4096
 BEND_MAX_UNITS = 8191
 TICKS_PER_BEAT = 480
 MIDI_TEMPO = 120
+FRAME_PERIOD_S = 0.016
 
 _QUANTIZE_DIVISIONS = {"off": 4.0, "1/4": 1.0, "1/8": 2.0, "1/16": 4.0, "1/32": 8.0}
 
@@ -78,6 +79,15 @@ class TranscriptionParams:
     transpose: int = 0
     extra: dict[str, Any] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        # 即使调用方绕过 UI 直接构造参数对象，下游也只会拿到合法范围内的值。
+        for spec in param_registry.iter_specs():
+            value = getattr(self, spec.key, spec.default)
+            try:
+                setattr(self, spec.key, param_registry.normalise_value(spec, value))
+            except (TypeError, ValueError):
+                setattr(self, spec.key, spec.default)
+
     @classmethod
     def from_mapping(cls, mapping: Mapping[str, Any] | None) -> "TranscriptionParams":
         values = param_registry.normalize(mapping)
@@ -106,6 +116,10 @@ class TranscriptionParams:
     @property
     def quantize_divisions(self) -> float:
         return _QUANTIZE_DIVISIONS.get(self.quantize, 4.0)
+
+    @property
+    def effective_tempo(self) -> int:
+        return max(40, min(240, int(round(float(self.tempo)))))
 
 
 def transcribe_to_midi(
@@ -211,9 +225,11 @@ def _build_events(result, kept: list, params: TranscriptionParams) -> list:
     events = []
     for (note, i0, i1), amp in zip(kept, raw_amp):
         base = int(round(_hz_to_midi(note.pitch_hz)))
-        bends: list[int] = []
+        # 每个弯音保存「距音符起点的秒数, 14 位弯音值」。只存值会让写 MIDI 时
+        # 无从还原它原本属于哪一帧，只能错误地等间隔摊开。
+        bends: list[tuple[float, int]] = []
         if units > 0:
-            last = None
+            last: tuple[float, int] | None = None
             limit = float(params.bend_range)
             for i in range(i0, min(i1, len(pitch_hz))):
                 hz = float(pitch_hz[i])
@@ -221,9 +237,11 @@ def _build_events(result, kept: list, params: TranscriptionParams) -> list:
                     continue
                 semis = _hz_to_midi(hz) - base
                 value = int(round(max(-limit, min(limit, semis)) * units))
-                if value != last:
-                    bends.append(max(-BEND_MAX_UNITS, min(BEND_MAX_UNITS, value)))
-                    last = value
+                value = max(-BEND_MAX_UNITS, min(BEND_MAX_UNITS, value))
+                offset = max(0.0, round(i * FRAME_PERIOD_S - float(note.start), 6))
+                if last is None or value != last[1]:
+                    bends.append((offset, value))
+                    last = (offset, value)
         normalized = (amp / peak) if peak > 0 else 0.0
         normalized = floor + normalized * (1.0 - floor)
         events.append(
@@ -246,23 +264,77 @@ def _apply_post_processing(events: list, params: TranscriptionParams) -> list:
     divisions = params.quantize_divisions
     grid_seconds = None
     if params.quantize != "off":
-        beat_seconds = 60.0 / max(1.0, float(params.tempo))
+        beat_seconds = 60.0 / float(params.effective_tempo)
         grid_seconds = beat_seconds / divisions
 
     shift = int(params.transpose or 0)
-    result = []
+    shifted: list[tuple[float, float, float, float, list, int]] = []
     for start, end, pitch, amp, bends in events:
-        if grid_seconds:
-            start = round(round(start / grid_seconds) * grid_seconds, 3)
-            end = round(round(end / grid_seconds) * grid_seconds, 3)
-            if end <= start:
-                end = round(start + grid_seconds, 3)
         pitch = float(pitch) + shift
         if pitch < 0 or pitch > 127:
             continue
-        result.append((start, end, round(pitch, 2), amp, bends))
+        shifted.append((float(start), float(end), round(pitch, 2), amp, bends, 0))
+
+    if not grid_seconds:
+        return [(s, e, p, a, b) for s, e, p, a, _, _ in shifted]
+
+    def rebase_bends(raw_bends: list, original_start: float, original_end: float,
+                     new_start: float, new_end: float) -> list[tuple[float, int]]:
+        """把相对旧起点的弯音迁到量化后的时间轴，限制在新音符时长内。"""
+        duration = max(0.0, new_end - new_start)
+        mapped: list[tuple[float, int]] = []
+        legacy_total = len(raw_bends)
+        for index, item in enumerate(raw_bends):
+            if isinstance(item, (tuple, list)) and len(item) >= 2:
+                old_offset, value = float(item[0]), int(item[1])
+            else:
+                # 兼容仍按旧格式传入的纯数值弯音列表。
+                old_offset = (original_end - original_start) * (
+                    index / max(legacy_total - 1, 1)
+                )
+                value = int(item)
+            absolute = original_start + old_offset
+            mapped.append((
+                round(max(0.0, min(duration, absolute - new_start)), 6),
+                value,
+            ))
+        mapped.sort(key=lambda pair: pair[0])
+        return mapped
+
+    result: list[list] = []
+    for orig_start, orig_end, pitch, amp, bends, _ in shifted:
+        start = round(round(orig_start / grid_seconds) * grid_seconds, 3)
+        end = round(round(orig_end / grid_seconds) * grid_seconds, 3)
+        if end <= start:
+            end = round(start + grid_seconds, 3)
+        mapped = rebase_bends(bends, orig_start, orig_end, start, end)
+
+        if result:
+            prev = result[-1]
+            # 同音高因量化而接触/重叠时合成一个音，避免同键重复 note_on。
+            if int(round(pitch)) == int(round(prev[2])) and start <= prev[1]:
+                shift_s = max(0.0, start - prev[0])
+                prev[1] = max(prev[1], end)
+                prev[4].extend((round(off + shift_s, 6), value) for off, value in mapped)
+                prev[4].sort(key=lambda pair: pair[0])
+                continue
+            if start < prev[1]:
+                if start > prev[0]:
+                    # 不同音高：把前一个音截到当前音的网格起点。
+                    prev[1] = start
+                else:
+                    # 不同音高被量化到同一时刻：后一个音顺延，保持单声部。
+                    delta = round(prev[1] - start, 3)
+                    start = prev[1]
+                    end = round(end + delta, 3)
+                    mapped = [
+                        (round(max(0.0, off - delta), 6), value)
+                        for off, value in mapped
+                    ]
+        result.append([start, end, pitch, amp, mapped])
+
     result.sort(key=lambda ev: ev[0])
-    return result
+    return [tuple(ev) for ev in result]
 
 
 def _ascii_track_name(name: str) -> str:
@@ -285,7 +357,7 @@ def _write_midi(
     import mido
 
     params = params or TranscriptionParams()
-    tempo = max(20, int(round(float(params.tempo or MIDI_TEMPO))))
+    tempo = params.effective_tempo
 
     out_mid.parent.mkdir(parents=True, exist_ok=True)
     mid = mido.MidiFile(ticks_per_beat=TICKS_PER_BEAT)
@@ -320,11 +392,21 @@ def _write_midi(
         b = max(to_ticks(end), a + 1)
         merged.append((a, 2, mido.Message("note_on", channel=0, note=base, velocity=velocity, time=0)))
         merged.append((b, 0, mido.Message("note_off", channel=0, note=base, velocity=0, time=0)))
-        span = max(b - a, 1)
-        for k, value in enumerate(bends):
-            # bends 从音符起始帧到结束帧等间隔摊开
-            tick = a if len(bends) == 1 else a + int(round(span * k / max(len(bends) - 1, 1)))
+        span = b - a
+        duration_s = max(0.0, float(end) - float(start))
+        legacy_count = len(bends)
+        for k, item in enumerate(bends):
+            if isinstance(item, (tuple, list)) and len(item) >= 2:
+                offset_s, value = float(item[0]), int(item[1])
+            else:
+                offset_s = duration_s * k / max(legacy_count - 1, 1)
+                value = int(item)
+            # 弯音必须发生在 note_on 之后的有效音高区间内，最晚落在 off 前一 tick。
+            tick = a + max(0, min(span - 1, int(round(offset_s * ticks_per_second))))
             merged.append((tick, 1, mido.Message("pitchwheel", channel=0, pitch=int(value), time=0)))
+        if bends:
+            # 每个音结束后复位，下一音的首个弯音再在自己的起点覆盖它。
+            merged.append((b, 1, mido.Message("pitchwheel", channel=0, pitch=0, time=0)))
 
     merged.sort(key=lambda item: (item[0], item[1]))
     previous = 0
@@ -347,8 +429,11 @@ def write_notes_csv(note_events: list, out_csv: str | Path) -> Path:
         for ev in note_events:
             start, end, pitch, amp = ev[0], ev[1], ev[2], ev[3]
             bends = ev[4] if len(ev) > 4 else []
+            first_bend = bends[0] if bends else 0.0
+            if isinstance(first_bend, (tuple, list)) and len(first_bend) >= 2:
+                first_bend = first_bend[1]
             writer.writerow(
-                [f"{start:.3f}", f"{end:.3f}", f"{end - start:.3f}", pitch, f"{amp:.3f}", bends[0] if bends else 0.0]
+                [f"{start:.3f}", f"{end:.3f}", f"{end - start:.3f}", pitch, f"{amp:.3f}", first_bend]
             )
     log.info("音符列表已写出：%s", out_csv)
     return out_csv

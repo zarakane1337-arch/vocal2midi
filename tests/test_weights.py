@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,8 @@ import pytest
 from vocal2midi.core import weights
 from vocal2midi.core.weights import ModelFile, missing_files
 
-_TINY = ModelFile("tiny.th", 16)
+_TINY_BYTES = b"\0" * 16
+_TINY = ModelFile("tiny.th", 16, hashlib.sha256(_TINY_BYTES).hexdigest())
 
 
 @pytest.fixture
@@ -23,7 +25,7 @@ def checkpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _write(path: Path, size: int) -> None:
-    path.write_bytes(b"\0" * size)
+    path.write_bytes(_TINY_BYTES[:size].ljust(size, b"\0"))
 
 
 def test_empty_dir_means_missing(checkpoints: Path) -> None:
@@ -46,6 +48,11 @@ def test_oversized_file_is_incomplete(checkpoints: Path) -> None:
     assert missing_files("tiny") == [_TINY]
 
 
+def test_same_size_corrupted_file_is_incomplete(checkpoints: Path) -> None:
+    (checkpoints / _TINY.filename).write_bytes(b"\x01" * _TINY.size_bytes)
+    assert missing_files("tiny") == [_TINY]
+
+
 def test_is_complete_handles_missing_file(checkpoints: Path) -> None:
     assert weights._is_complete(checkpoints / "nope.th", _TINY) is False
 
@@ -53,3 +60,7 @@ def test_is_complete_handles_missing_file(checkpoints: Path) -> None:
 def test_real_table_still_lists_htdemucs_ft() -> None:
     assert len(weights.MODEL_FILES["htdemucs_ft"]) == 5
     assert all(item.size_bytes > 84_000_000 for item in weights.MODEL_FILES["htdemucs_ft"])
+    for item in weights.MODEL_FILES["htdemucs_ft"]:
+        assert len(item.sha256) == 64
+        # Demucs 文件名里的后 8 位就是官方 SHA-256 的前 8 位。
+        assert item.sha256.startswith(item.filename.split("-", 1)[1].split(".", 1)[0])

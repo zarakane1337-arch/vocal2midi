@@ -41,7 +41,7 @@ class DependencyDialog(QDialog):
     def __init__(
         self,
         parent: QWidget | None = None,
-        auto_start: bool = True,
+        auto_start: bool = False,
         report: environment.EnvironmentReport | None = None,
     ) -> None:
         super().__init__(parent)
@@ -181,6 +181,7 @@ class DependencyDialog(QDialog):
         self.log_view.appendPlainText(text)
 
     def _on_finished(self, ok: bool, message: str) -> None:
+        self._thread = None
         self._ok = ok
         self.status.setText(message)
         if ok:
@@ -198,8 +199,28 @@ class DependencyDialog(QDialog):
         self.offline_button.setEnabled(True)
 
     # ---- 生命周期 -------------------------------------------------------
+    def _work_running(self) -> bool:
+        return bool(self._thread and self._thread.is_alive())
+
+    def reject(self) -> None:
+        # 安装线程不能安全地半途销毁：跑批中的回调仍指向本窗口与桥接对象。
+        # Esc / 关闭按钮在完成前只提示，不关闭；完成后再恢复普通关闭行为。
+        if self._work_running():
+            self.status.setText("正在安装依赖，请等待完成后再关闭")
+            return
+        super().reject()
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt 命名
+        if self._work_running():
+            self.status.setText("正在安装依赖，请等待完成后再关闭")
+            event.ignore()
+            return
+        super().closeEvent(event)
+
     def _on_close(self) -> None:
-        self._cancel.set()
+        if self._work_running():
+            self.status.setText("正在安装依赖，请等待完成后再关闭")
+            return
         if self._ok:
             self.accept()
         else:
@@ -210,7 +231,7 @@ class DependencyDialog(QDialog):
         return self._ok
 
 
-def run_dependency_dialog(parent: QWidget | None = None, auto_start: bool = True) -> bool:
+def run_dependency_dialog(parent: QWidget | None = None, auto_start: bool = False) -> bool:
     dialog = DependencyDialog(parent, auto_start=auto_start)
     dialog.exec()
     return dialog.succeeded

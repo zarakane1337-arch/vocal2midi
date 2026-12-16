@@ -135,18 +135,22 @@ class Pacer:
             self.begin_track(now)
         now = float(now)
         fraction = max(0.0, min(1.0, float(fraction)))
-        self._stage = stage or stage_for(fraction)
+        new_stage = stage or stage_for(fraction)
+        if new_stage != self._stage:
+            # 换阶段后旧阶段的节奏不能代表新阶段；回到下限，保留已经安静的时长。
+            self._stage = new_stage
+            self._changes.clear()
         # 阶段切换时批次报出的比例可能短暂回退；回退不该把「安静了多久」清零。
         if fraction > self._last_fraction + 1e-9:
-            self._changes.append(now)
+            if self._last_change is not None and now > self._last_change:
+                self._changes.append(now - self._last_change)
             self._last_fraction = fraction
             self._last_change = now
 
     # ---- 输出 ---------------------------------------------------------
     def threshold(self) -> float:
         """自适应的卡住阈值：最近心跳间隔中位数的 3 倍，不低于下限。"""
-        gaps = [later - earlier for earlier, later in zip(self._changes, list(self._changes)[1:])]
-        gaps = [gap for gap in gaps if gap > 0]
+        gaps = [gap for gap in self._changes if gap > 0]
         if len(gaps) < 2:
             return self._floor
         return max(self._floor, self._factor * statistics.median(gaps))

@@ -76,6 +76,7 @@ def test_torch_state_never_imports_torch(monkeypatch: pytest.MonkeyPatch) -> Non
 
     monkeypatch.delitem(sys.modules, "torch", raising=False)
     monkeypatch.setattr(builtins, "__import__", guarded)
+    monkeypatch.setattr(installer, "has_nvidia_gpu", lambda: (False, ""))
     state = installer.torch_state()
     assert set(state) == {"installed", "version", "cuda", "gpu", "gpu_name"}
 

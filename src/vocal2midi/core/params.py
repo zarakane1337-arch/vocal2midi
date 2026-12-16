@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
@@ -42,9 +43,15 @@ class ParamSpec:
                 if text == choice.lower():
                     return choice
             raise ValueError(f"{self.key} 只能是 {'/'.join(self.choices)} 之一，收到 {value!r}")
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"{self.key} 必须是有限数值，收到 {value!r}") from exc
+        if not math.isfinite(number):
+            raise ValueError(f"{self.key} 必须是有限数值，收到 {value!r}")
         if self.integer:
-            return int(round(float(value)))
-        return float(value)
+            return int(round(number))
+        return number
 
     def format(self, value: Any) -> str:
         if self.choices:
@@ -220,6 +227,17 @@ def default_params() -> dict[str, Any]:
     return {spec.key: spec.default for spec in TRANSCRIPTION_PARAMS}
 
 
+def normalise_value(spec: ParamSpec, value: Any) -> Any:
+    """转换类型、拒绝非有限数值，并把范围外的值夹到该参数的边界。"""
+    coerced = spec.coerce(value)
+    if spec.choices:
+        return coerced
+    clamped = spec.clamp(float(coerced))
+    if spec.integer:
+        return int(round(clamped))
+    return round(clamped, spec.decimals)
+
+
 def normalize(params: Mapping[str, Any] | None) -> dict[str, Any]:
     """把外部传入的参数字典补全并规整类型；未知键忽略。"""
     result = default_params()
@@ -230,7 +248,7 @@ def normalize(params: Mapping[str, Any] | None) -> dict[str, Any]:
         if spec is None:
             continue
         try:
-            result[spec.key] = spec.coerce(value)
+            result[spec.key] = normalise_value(spec, value)
         except (TypeError, ValueError):
             continue
     return result
@@ -286,6 +304,13 @@ def parse_custom_params(text: str) -> CustomParseResult:
             raw_key, raw_value = token.split(":", 1)
             i += 1
             spec = ALIAS_INDEX.get(raw_key.strip().lower())
+            if not raw_value and i < len(tokens):
+                # README 示例 `tempo: 96`：冒号后的值与键之间可以有空白。
+                raw_value = tokens[i]
+                i += 1
+            if spec is not None and not raw_value:
+                result.errors.append(f"{raw_key.strip() or token} 缺少取值")
+                continue
         else:
             match = _ARG_RE.match(token)
             raw_key = match.group(1) if match else token
@@ -305,7 +330,7 @@ def parse_custom_params(text: str) -> CustomParseResult:
             result.unknown.append(raw_key.strip())
             continue
         try:
-            result.values[spec.key] = spec.coerce(raw_value)
+            result.values[spec.key] = normalise_value(spec, raw_value)
         except (TypeError, ValueError) as exc:
             result.errors.append(str(exc))
     return result

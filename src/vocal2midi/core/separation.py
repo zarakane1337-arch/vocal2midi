@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import os
+import struct
 import threading
 import wave
 from pathlib import Path
@@ -111,9 +112,35 @@ def wav_is_complete(target: str | Path) -> bool:
         with wave.open(str(target), "rb") as handle:
             frames = handle.getnframes()
             frame_bytes = handle.getsampwidth() * handle.getnchannels()
-        return frames > 0 and frame_bytes > 0 and target.stat().st_size >= frames * frame_bytes
+        if frames <= 0 or frame_bytes <= 0:
+            return False
+        declared, available = _wav_data_extent(target)
+        expected = frames * frame_bytes
+        # wave 模块只能读到 data 块声明的帧数；必须再核对该块声明的有效字节
+        # 是否真的都在文件中，不能拿「整个文件大小」充数（RIFF 头也占了几十字节）。
+        return declared >= expected and available >= declared
     except (OSError, EOFError, ValueError, wave.Error):
         return False
+
+
+def _wav_data_extent(target: str | Path) -> tuple[int, int]:
+    """返回 RIFF WAVE 的 data 块声明字节数，以及文件里实际可读的字节数。"""
+    path = Path(target)
+    file_size = path.stat().st_size
+    with path.open("rb") as fh:
+        header = fh.read(12)
+        if len(header) != 12 or header[:4] not in (b"RIFF", b"RF64") or header[8:12] != b"WAVE":
+            raise wave.Error("不是 RIFF/WAVE 文件")
+        while True:
+            chunk_header = fh.read(8)
+            if len(chunk_header) != 8:
+                raise wave.Error("缺少 data 块")
+            chunk_id, size = struct.unpack("<4sI", chunk_header)
+            if chunk_id == b"data":
+                offset = fh.tell()
+                return int(size), max(0, file_size - offset)
+            # RIFF 块按偶数字节对齐。
+            fh.seek(size + (size & 1), os.SEEK_CUR)
 
 
 # ---- 中断 --------------------------------------------------------------
@@ -135,9 +162,14 @@ def make_abort_callback(
             raise KeyboardInterrupt("用户取消")
         if on_progress is None or info.get("state") != "start":
             return
-        total = info.get("audio_length") or 0
-        offset = info.get("segment_offset") or 0
-        fraction = 0.0 if not total else max(0.0, min(1.0, float(offset) / float(total)))
+        total = float(info.get("audio_length") or 0)
+        offset = float(info.get("segment_offset") or 0)
+        segment_fraction = 0.0 if not total else max(0.0, min(1.0, offset / total))
+        # BagOfModels（htdemucs_ft 有 4 个子模型）会对每个子模型重新从
+        # segment_offset=0 开始，必须把 model_idx 也算进整体比例。
+        models = max(1, int(info.get("models") or 1))
+        model_index = max(0, min(models - 1, int(info.get("model_idx_in_bag") or 0)))
+        fraction = (model_index + segment_fraction) / models
         on_progress(0.2 + 0.7 * fraction, "正在分离音轨")
 
     return callback

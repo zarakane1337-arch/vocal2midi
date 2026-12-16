@@ -27,6 +27,8 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable
@@ -348,8 +350,6 @@ def ensure_pip(python: Path, mirror: mirrors.Mirror, progress: Progress) -> None
         progress.log("pip 已就绪：" + (probe.stdout or "").strip().splitlines()[0])
         return
     progress.log("解释器缺少 pip，正在从镜像安装 pip…")
-    import re
-    import zipfile
 
     index_url = mirror.index_url.rstrip("/") + "/pip/"
     req = net._request(index_url, method="GET", timeout=25)  # noqa: SLF001 - 同包内复用
@@ -364,13 +364,82 @@ def ensure_pip(python: Path, mirror: mirrors.Mirror, progress: Progress) -> None
         from urllib.parse import urljoin
 
         url = urljoin(index_url, url)
-    target = cache_dir_download_dir() / url.rsplit("/", 1)[-1]
-    net.download(url, target, connections=4)
+    bootstrap_dir = cache_dir_download_dir() / ("pip-bootstrap-" + uuid.uuid4().hex[:8])
+    paths.ensure_dir(bootstrap_dir)
+    target = bootstrap_dir / url.rsplit("/", 1)[-1]
     site = paths.site_packages()
     paths.ensure_dir(site)
-    with zipfile.ZipFile(target) as zf:
-        zf.extractall(site)
+    try:
+        net.download(url, target, connections=4)
+        with zipfile.ZipFile(target) as zf:
+            zf.extractall(site)
+    finally:
+        shutil.rmtree(bootstrap_dir, ignore_errors=True)
     progress.log(f"pip 已安装到 {site}")
+
+
+def ensure_pip_offline(python: Path, wheel_dir: Path, progress: Progress) -> None:
+    """全新内嵌运行时没有 pip：离线时从包内 pip wheel 引导，不触网。"""
+    probe = subprocess.run(
+        [str(python), "-m", "pip", "--version"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env=_pip_env(),
+        creationflags=_NO_WINDOW,
+    )
+    if probe.returncode == 0:
+        return
+    pip_wheels = sorted(wheel_dir.glob("pip-*.whl"))
+    if not pip_wheels:
+        raise RuntimeError("离线包缺少 pip-*.whl，无法为全新运行时引导 pip")
+    site = paths.site_packages()
+    paths.ensure_dir(site)
+    try:
+        with zipfile.ZipFile(pip_wheels[-1]) as zf:
+            zf.extractall(site)
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise RuntimeError(f"离线引导 pip 失败：{exc}") from exc
+    progress.log("已从离线包引导 pip")
+
+
+def _torch_wheel_names(flavor: str) -> list[str]:
+    return [
+        _wheel_filename("torch", TORCH_VERSION, flavor),
+        _wheel_filename("torchaudio", TORCHAUDIO_VERSION, flavor),
+    ]
+
+
+def _torch_digest_file(dest: Path) -> Path:
+    return dest.with_name(dest.name + ".sha256")
+
+
+def _torch_cache_valid(dest: Path) -> bool:
+    """缓存的 torch 轮子必须有上次下载后记下的 SHA-256。"""
+    digest_file = _torch_digest_file(dest)
+    try:
+        expected = digest_file.read_text(encoding="ascii").strip().lower()
+        if len(expected) != 64:
+            return False
+        return net._sha256(dest).lower() == expected
+    except OSError:
+        return False
+
+
+def _clear_torch_cache(dest: Path) -> None:
+    dest.unlink(missing_ok=True)
+    _torch_digest_file(dest).unlink(missing_ok=True)
+    shutil.rmtree(dest.parent / (dest.name + ".parts"), ignore_errors=True)
+
+
+def _wheel_archive_valid(dest: Path) -> bool:
+    """缓存命中和落盘时都确认它仍是一个可读的 wheel（zip），不只是“够大”。"""
+    try:
+        with zipfile.ZipFile(dest) as zf:
+            names = zf.namelist()
+    except (OSError, zipfile.BadZipFile):
+        return False
+    return any(name.endswith(".dist-info/METADATA") for name in names)
 
 
 def _wheel_filename(name: str, version: str, flavor: str) -> str:
@@ -403,9 +472,14 @@ def prefetch_torch(
     for index, (name, version, local) in enumerate(items):
         filename = _wheel_filename(name, version, local)
         dest = target_dir / filename
-        if dest.exists() and dest.stat().st_size > 1048576:
-            progress.log(f"已缓存 {filename}")
-            continue
+        if dest.exists():
+            if dest.stat().st_size > 1048576 and _torch_cache_valid(dest):
+                progress.log(f"已缓存并通过校验 {filename}")
+                continue
+            # 没有摘要或摘要不符的旧缓存不能仅凭“大于 1MB”复用。
+            _clear_torch_cache(dest)
+        else:
+            _torch_digest_file(dest).unlink(missing_ok=True)
         url = base + filename.replace("+", "%2B")
         progress.log(f"下载 {name} {version}+{flavor}（多连接）…")
 
@@ -418,6 +492,13 @@ def prefetch_torch(
             net.download(url, dest, connections=TORCH_WHEEL_CONNECTIONS, on_progress=report, min_size=1048576)
         except net.DownloadError as exc:
             raise RuntimeError(f"torch 轮子下载失败（{flavor}）：{exc}") from exc
+        if not _wheel_archive_valid(dest):
+            _clear_torch_cache(dest)
+            raise RuntimeError(f"torch 轮子不是有效的 wheel：{filename}")
+        try:
+            _torch_digest_file(dest).write_text(net._sha256(dest), encoding="ascii")
+        except OSError as exc:
+            log.warning("无法写入 torch 轮子摘要：%s", exc)
     progress.update(hi, "torch 轮子已就绪")
     return target_dir
 
@@ -495,9 +576,12 @@ def fetch_wheels(
     cache_dir: Path,
     progress: Progress,
     on_progress_span: tuple[float, float] = (0.25, 0.8),
+    target_dir: Path | None = None,
 ) -> Path:
-    """并发多连接下载所有轮子到本地目录，返回该目录。"""
-    target_dir = paths.ensure_dir(cache_dir / "downloads")
+    """并发多连接下载本次解析清单里的轮子，返回隔离的目标目录。"""
+    if target_dir is None:
+        target_dir = cache_dir / "downloads" / ("run-" + uuid.uuid4().hex[:8])
+    target_dir = paths.ensure_dir(target_dir)
     total = len(wheels)
     if total == 0:
         return target_dir
@@ -507,9 +591,6 @@ def fetch_wheels(
         base_fraction = lo + (hi - lo) * (index - 1) / total
         span = (hi - lo) / total
         progress.log(f"[{index}/{total}] {wheel['name']} {wheel['version']} · {wheel['filename']}")
-        if dest.exists():
-            progress.update(base_fraction + span, f"已缓存 {wheel['filename']}")
-            continue
 
         url = wheel["url"]
         if url.startswith("file:"):
@@ -518,11 +599,12 @@ def fetch_wheels(
             from urllib.parse import unquote, urlparse
 
             source = Path(unquote(urlparse(url).path.lstrip("/")))
-            if source.exists():
-                try:
-                    os.link(source, dest)
-                except OSError:
-                    shutil.copy2(source, dest)
+            if not source.exists():
+                raise RuntimeError(f"本地 wheel 不存在：{source}")
+            try:
+                os.link(source, dest)
+            except OSError:
+                shutil.copy2(source, dest)
             progress.update(base_fraction + span, f"已就绪 {wheel['filename']}")
             continue
 
@@ -544,7 +626,14 @@ def fetch_wheels(
     return target_dir
 
 
-def install_from_dir(python: Path, wheel_dir: Path, progress: Progress) -> None:
+def install_from_dir(
+    python: Path,
+    wheel_dir: Path,
+    progress: Progress,
+    *,
+    force: bool = False,
+    wheel_names: Iterable[str] | None = None,
+) -> None:
     """离线装配已下载的轮子。"""
     progress.update(0.82, "安装依赖（离线装配）")
     args = [
@@ -559,8 +648,15 @@ def install_from_dir(python: Path, wheel_dir: Path, progress: Progress) -> None:
         str(wheel_dir),
         "--no-warn-script-location",
     ]
+    if force:
+        args.append("--force-reinstall")
+    selected = (
+        [wheel_dir / name for name in wheel_names]
+        if wheel_names is not None
+        else sorted(wheel_dir.glob("*.whl"))
+    )
     result = subprocess.run(
-        args + [str(p) for p in sorted(wheel_dir.glob("*.whl"))],
+        args + [str(p) for p in selected],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -637,12 +733,48 @@ def self_check(python: Path, progress: Progress) -> tuple[bool, list[str]]:
     return not bad, bad
 
 
+def _candidate_mirrors(
+    force_mirror: str | None,
+    progress: Progress,
+    *,
+    action: str,
+    measure_fraction: float,
+) -> list[mirrors.Mirror]:
+    """按用户指定或实时测速给出前三个候选镜像（在线安装与制包共用）。"""
+    if force_mirror:
+        chosen = mirrors.get_mirror(force_mirror)
+        ranking = mirrors.MirrorRanking(scores=[mirrors.MirrorScore(chosen, 0.0, 1.0)])
+        progress.log(f"按指定镜像{action}：{chosen.name}")
+    else:
+        progress.update(measure_fraction, "正在测速国内镜像…")
+        ranking = mirrors.get_ranking(seconds=2.5, on_log=progress.log, force=True)
+    return ranking.ordered[:3] if ranking.scores else list(mirrors.MIRRORS[:3])
+
+
+def _finalize_install(python: Path, flavor: str, progress: Progress) -> None:
+    """依赖装配完成后的共同收尾：ffmpeg、自检、就绪标记。"""
+    progress.update(0.88, "配置 ffmpeg")
+    setup_ffmpeg(python, progress)
+    progress.update(0.95, "自检依赖")
+    ok, bad = self_check(python, progress)
+    if not ok:
+        raise RuntimeError("自检未通过：" + "；".join(bad[:3]))
+    mark_ready(flavor)
+
+
 # ---------------------------------------------------------------------------
 # 主入口
 # ---------------------------------------------------------------------------
 
 
-def _install_offline(python: Path, wheel_dir: Path, flavor: str, progress: Progress) -> bool:
+def _install_offline(
+    python: Path,
+    wheel_dir: Path,
+    flavor: str,
+    progress: Progress,
+    *,
+    force: bool = False,
+) -> bool:
     """从本地 wheel 目录装全套依赖。不测速、不下载、不解析——这些才最容易失败。"""
     progress.update(0.05, "离线安装：检查本地 wheel 目录")
     if not wheel_dir.is_dir():
@@ -654,14 +786,21 @@ def _install_offline(python: Path, wheel_dir: Path, flavor: str, progress: Progr
         return False
     progress.log(f"本地 wheel 数量：{len(wheels)}")
     try:
-        install_from_dir(python, wheel_dir, progress)
-        progress.update(0.88, "配置 ffmpeg")
-        setup_ffmpeg(python, progress)
-        progress.update(0.95, "自检依赖")
-        ok, bad = self_check(python, progress)
-        if not ok:
-            raise RuntimeError("自检未通过：" + "；".join(bad[:3]))
-        mark_ready(flavor)
+        # 全新内嵌运行时没有 pip；从包内引导后再用 --no-index 装配。
+        ensure_pip_offline(python, wheel_dir, progress)
+        runtime_wheels = [
+            wheel.name
+            for wheel in wheels
+            if not (wheel.name.lower().startswith("pip-") and wheel.suffix.lower() == ".whl")
+        ]
+        install_from_dir(
+            python,
+            wheel_dir,
+            progress,
+            force=force,
+            wheel_names=runtime_wheels,
+        )
+        _finalize_install(python, flavor, progress)
         progress.log("离线安装完成")
         progress.finish("依赖安装完成")
         return True
@@ -695,19 +834,20 @@ def make_offline_bundle(
     progress.update(0.02, "下载 torch（用于离线包）")
     torch_dir = prefetch_torch(chosen_flavor, cache_dir, progress, on_progress_span=(0.02, 0.45))
 
-    if force_mirror:
-        ranking = mirrors.MirrorRanking(scores=[mirrors.MirrorScore(mirrors.get_mirror(force_mirror), 0.0, 1.0)])
-        progress.log(f"按指定镜像解析：{mirrors.get_mirror(force_mirror).name}")
-    else:
-        progress.update(0.5, "正在测速国内镜像…")
-        ranking = mirrors.get_ranking(seconds=2.5, on_log=progress.log, force=True)
-    candidates = ranking.ordered[:3] if ranking.scores else list(mirrors.MIRRORS[:3])
+    candidates = _candidate_mirrors(
+        force_mirror,
+        progress,
+        action="解析",
+        measure_fraction=0.5,
+    )
 
-    specs = _core_specs(chosen_flavor)
+    # 离线包必须自带 pip wheel：目标机可能是刚解压、完全没有 pip 的内嵌运行时。
+    specs = _core_specs(chosen_flavor) + ["pip"]
     wheels: list[dict] = []
     last_error = ""
     for mirror in candidates:
         try:
+            ensure_pip(python, mirror, progress)
             wheels = resolve_wheels(python, mirror, chosen_flavor, specs, cache_dir, progress, (torch_dir,))
             break
         except Exception as exc:  # noqa: BLE001 - 换源重试
@@ -715,19 +855,38 @@ def make_offline_bundle(
             progress.log(f"镜像 {mirror.name} 解析失败：{exc}")
     if not wheels:
         raise RuntimeError("没有任何镜像能解析依赖：" + last_error)
+    if not any(wheel["filename"].lower().startswith("pip-") for wheel in wheels):
+        raise RuntimeError("依赖解析结果缺少 pip 轮子，无法生成可在全新运行时使用的离线包")
 
-    source = fetch_wheels(wheels, cache_dir, progress, on_progress_span=(0.55, 0.9))
-    copied = 0
-    for wheel in sorted(source.glob("*.whl")):
-        shutil.copy2(wheel, dest / wheel.name)
-        copied += 1
-    # torch/torchaudio 的大轮子在 prefetch 目录里；解析结果一般已含（file: URL），
-    # 这里再补一次，保证离线包在任何缓存状态下都不缺 torch。
-    for wheel in sorted(torch_dir.glob("*.whl")):
-        target = dest / wheel.name
-        if not target.exists():
-            shutil.copy2(wheel, target)
+    staging = cache_dir / "bundle-staging" / uuid.uuid4().hex[:8]
+    try:
+        source = fetch_wheels(
+            wheels,
+            cache_dir,
+            progress,
+            on_progress_span=(0.55, 0.9),
+            target_dir=staging,
+        )
+        # 重建目标目录的 wheel 集合：旧版本、旧 flavor 的残留不能混进新离线包。
+        for stale in dest.glob("*.whl"):
+            stale.unlink()
+        copied = 0
+        for wheel in wheels:
+            item = source / wheel["filename"]
+            if not item.is_file():
+                raise RuntimeError(f"本次解析的 wheel 未落入暂存目录：{wheel['filename']}")
+            shutil.copy2(item, dest / item.name)
             copied += 1
+        # 正常情况下 file: URL 的 torch/torchaudio 已在 wheels 清单里；这里只补
+        # 当前 flavor 的两个精确文件名，不把 torch-wheels 缓存里的其它版本一起带走。
+        for name in _torch_wheel_names(chosen_flavor):
+            target = dest / name
+            cached = torch_dir / name
+            if not target.exists() and cached.is_file():
+                shutil.copy2(cached, target)
+                copied += 1
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
     progress.finish(f"离线包已生成：{copied} 个 wheel → {dest}")
     return dest
@@ -766,14 +925,20 @@ def install_dependencies(
     )
     progress.update(0.01, "检查运行环境")
 
-    # 指定了离线目录就是明确要装：不再被「依赖已就绪」的快速通道挡回去。
-    if not force and not offline_dir and deps_ready():
+    chosen_flavor, reason = choose_torch_flavor(flavor)
+    plan = plan_install(
+        deps_ready=deps_ready(),
+        flavor=chosen_flavor,
+        offline_dir=offline_dir,
+        force=force,
+    )
+    if plan.source is Source.READY:
         progress.log("依赖已全部就绪，无需安装")
+        for line in plan.describe():
+            progress.log(line)
         progress.finish("依赖已就绪")
         return True
 
-    chosen_flavor, reason = choose_torch_flavor(flavor)
-    plan = plan_install(deps_ready=False, flavor=chosen_flavor, offline_dir=offline_dir, force=force)
     progress.log(reason)
     for line in plan.describe():
         progress.log(line)
@@ -781,19 +946,14 @@ def install_dependencies(
     # 离线：用户给了 wheel 目录，全程不联网。torch 与其余依赖都在里面，
     # 不需要测速、不需要解析、不需要逐个下载——这三步正是最容易失败的部分。
     if plan.source is Source.OFFLINE and plan.offline_dir is not None:
-        return _install_offline(python, plan.offline_dir, chosen_flavor, progress)
+        return _install_offline(python, plan.offline_dir, chosen_flavor, progress, force=force)
 
-    if force_mirror:
-        ranking = mirrors.MirrorRanking(scores=[mirrors.MirrorScore(mirrors.get_mirror(force_mirror), 0.0, 1.0)])
-        progress.log(f"按指定镜像安装：{mirrors.get_mirror(force_mirror).name}")
-    else:
-        progress.update(0.03, "正在测速国内镜像…")
-        ranking = mirrors.get_ranking(
-            seconds=2.5,
-            on_log=progress.log,
-            force=True,
-        )
-    candidates = ranking.ordered[:3] if ranking.scores else list(mirrors.MIRRORS[:3])
+    candidates = _candidate_mirrors(
+        force_mirror,
+        progress,
+        action="安装",
+        measure_fraction=0.03,
+    )
 
     progress.log(f"torch 版本：{TORCH_VERSION}+{chosen_flavor}")
 
@@ -815,20 +975,21 @@ def install_dependencies(
 
     for attempt, mirror in enumerate(candidates, start=1):
         progress.log(f"使用镜像：{mirror.name}（{mirror.index_url}）")
+        attempt_dir = cache_dir / "staging" / uuid.uuid4().hex[:8]
         try:
             ensure_pip(python, mirror, progress)
             progress.update(0.22, "解析依赖")
             wheels = resolve_wheels(python, mirror, chosen_flavor, specs, cache_dir, progress, find_links)
             progress.update(0.28, f"开始下载 {len(wheels)} 个依赖包")
-            wheel_dir = fetch_wheels(wheels, cache_dir, progress, on_progress_span=(0.28, 0.8))
-            install_from_dir(python, wheel_dir, progress)
-            progress.update(0.88, "配置 ffmpeg")
-            setup_ffmpeg(python, progress)
-            progress.update(0.95, "自检依赖")
-            ok, bad = self_check(python, progress)
-            if not ok:
-                raise RuntimeError("自检未通过：" + "；".join(bad[:3]))
-            mark_ready(chosen_flavor)
+            wheel_dir = fetch_wheels(
+                wheels,
+                cache_dir,
+                progress,
+                on_progress_span=(0.28, 0.8),
+                target_dir=attempt_dir,
+            )
+            install_from_dir(python, wheel_dir, progress, force=force)
+            _finalize_install(python, chosen_flavor, progress)
             progress.log("全部依赖安装完成")
             progress.finish("依赖安装完成")
             return True
@@ -838,6 +999,8 @@ def install_dependencies(
             progress.log(f"镜像 {mirror.name} 安装失败：{exc}")
             if attempt < len(candidates):
                 progress.log("切换到下一个镜像重试…")
+        finally:
+            shutil.rmtree(attempt_dir, ignore_errors=True)
 
     progress.finish(f"依赖安装失败：{last_error}", ok=False)
     return False

@@ -84,6 +84,8 @@ class MainWindow(QMainWindow):
         self.report: environment.EnvironmentReport | None = None
         self._probing = False
         self.worker: BatchWorker | None = None
+        self._weights_thread: threading.Thread | None = None
+        self._weights_cancel: threading.Event | None = None
         self._bridge = _PostBridge(self)
         self._bridge.invoke.connect(self._run_posted)
         self.queue = Queue.from_dicts(self.settings.queue)
@@ -493,6 +495,19 @@ class MainWindow(QMainWindow):
                 )
                 event.ignore()
                 return
+        weight_thread = self._weights_thread
+        if weight_thread is not None and weight_thread.is_alive():
+            if self._weights_cancel is not None:
+                self._weights_cancel.set()
+            weight_thread.join(timeout=5000)
+            if weight_thread.is_alive():
+                QMessageBox.information(
+                    self,
+                    "正在停止下载",
+                    "模型权重下载还在收尾，请稍候再退出。",
+                )
+                event.ignore()
+                return
         self._collect_settings().save()
         super().closeEvent(event)
 
@@ -594,7 +609,7 @@ class MainWindow(QMainWindow):
     def _open_dependency_dialog(self) -> None:
         # 把首屏那次自检的结果带进去：对话框里再 inspect() 一次就是重复的
         # 「import torch / 问 nvidia-smi」，白卡两秒。
-        dialog = DependencyDialog(self, auto_start=True, report=self.report)
+        dialog = DependencyDialog(self, auto_start=False, report=self.report)
         dialog.exec()
         if dialog.succeeded:
             self._probe_environment()
@@ -602,6 +617,9 @@ class MainWindow(QMainWindow):
     def _download_weights(self) -> None:
         from ..core import weights
 
+        if self._weights_thread is not None and self._weights_thread.is_alive():
+            QMessageBox.information(self, "模型权重", "权重正在下载，请等待当前任务完成。")
+            return
         if weights.weights_ready():
             QMessageBox.information(self, "模型权重", f"权重已就绪：\n{weights.checkpoints_dir()}")
             return
@@ -616,17 +634,27 @@ class MainWindow(QMainWindow):
             return
         self.status_label.setText("正在下载模型权重…")
         self.progress.setValue(0)
+        self._weights_cancel = threading.Event()
+        cancel_event = self._weights_cancel
 
         def work() -> None:
-            ok = weights.ensure_weights(
-                on_progress=lambda frac, text: self._post(self._on_progress, frac, text),
-                on_log=lambda text: self._post(self._append_log, text),
-            )
+            ok = False
+            try:
+                ok = weights.ensure_weights(
+                    on_progress=lambda frac, text: self._post(self._on_progress, frac, text),
+                    on_log=lambda text: self._post(self._append_log, text),
+                    cancel=cancel_event,
+                )
+            except Exception:  # noqa: BLE001 - 线程里的失败也要回到界面
+                log.exception("模型权重下载异常")
             self._post(self._on_weights_done, ok)
 
-        threading.Thread(target=work, name="weights-download", daemon=True).start()
+        self._weights_thread = threading.Thread(target=work, name="weights-download", daemon=True)
+        self._weights_thread.start()
 
     def _on_weights_done(self, ok: bool) -> None:
+        self._weights_thread = None
+        self._weights_cancel = None
         self._probe_environment()
         if ok:
             self.progress.setValue(1000)
@@ -753,8 +781,13 @@ class MainWindow(QMainWindow):
 
     def _make_options(self) -> BatchOptions:
         out_text = self.output_edit.text().strip()
+        out_dir = (
+            Path(out_text).expanduser().resolve()
+            if out_text
+            else paths.default_output_dir().resolve()
+        )
         return BatchOptions(
-            out_dir=Path(out_text) if out_text else paths.default_output_dir(),
+            out_dir=out_dir,
             model=str(self.model_combo.currentData()),
             device=str(self.device_combo.currentData()),
             vocals_only=self.vocals_only_check.isChecked(),
@@ -1021,7 +1054,7 @@ class MainWindow(QMainWindow):
                 )
                 self._append_log(f"  失败：{failure.item.display_name} — {failure.reason}")
         links = [
-            f'<a href="{Path(batch_dir).as_uri()}">批次目录</a>'
+            f'<a href="{Path(batch_dir).expanduser().resolve().as_uri()}">批次目录</a>'
             for batch_dir in result.batch_dirs
         ]
         if links:
@@ -1062,7 +1095,8 @@ class MainWindow(QMainWindow):
     # 杂项
     # ==================================================================
     def _open_output_dir(self) -> None:
-        target = Path(self.output_edit.text().strip()) if self.output_edit.text().strip() else paths.default_output_dir()
+        text = self.output_edit.text().strip()
+        target = Path(text).expanduser().resolve() if text else paths.default_output_dir().resolve()
         self._open_dir(target)
 
     def _open_dir(self, target: Path) -> None:

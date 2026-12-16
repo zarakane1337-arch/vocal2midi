@@ -7,7 +7,9 @@
 from __future__ import annotations
 
 import threading
+import time
 import wave
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -873,3 +875,69 @@ def test_overwrite_wins_over_the_retry_reuse(audio_files, tmp_path):
     run_batch([item], BatchOptions(out_dir=tmp_path / "out", overwrite=True), deps=retry)
 
     assert ("separate", "song.mp3") in retry.calls
+
+
+def test_case_only_different_names_get_distinct_stems_and_retry_safely(tmp_path, options):
+    first = tmp_path / "cd1" / "Song.mp3"
+    second = tmp_path / "cd2" / "song.mp3"
+    for path in (first, second):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"audio")
+    a, b = QueueItem(path=str(first)), QueueItem(path=str(second))
+
+    first_run = FakeDeps(fail_on={"Song.mp3"})
+    run_batch([a, b], options, deps=first_run)
+    assert a.track_status is TrackStatus.FAILED
+    assert b.track_status is TrackStatus.DONE
+    assert a.stem.casefold() != b.stem.casefold()
+
+    retry = FakeDeps()
+    result = run_batch([a], options, deps=retry)
+    assert result.ok_count == 1
+    assert result.failed_count == 0
+    assert retry.calls == [("separate", "Song.mp3"), ("transcribe", "Song.mp3")]
+    assert Path(a.midi_path).samefile(b.midi_path) is False
+
+
+def test_failure_after_write_phase_reports_write_and_records_elapsed(audio_files, options, monkeypatch):
+    class FailsDuringCsv(FakeDeps):
+        def transcribe(self, vocals_path, out_dir, stem, options, on_progress, cancel_event):
+            on_progress(1.0, "转写完成，开始写 CSV")
+            time.sleep(0.01)
+            raise OSError("CSV 写盘失败")
+
+    (item,) = audio_files("song.mp3")
+    ticks = iter([100.0, 101.0, 101.5, 101.75, 102.0])
+    monkeypatch.setattr(batch_mod.time, "monotonic", lambda: next(ticks))
+    result = run_batch([item], options, deps=FailsDuringCsv())
+
+    assert result.failed_count == 1
+    assert item.track_status is TrackStatus.FAILED
+    assert item.stage == "write"
+    assert item.elapsed_s == pytest.approx(0.75)
+    assert "CSV 写盘失败" in item.error
+
+
+def test_make_batch_dir_is_exclusive_under_concurrency(tmp_path):
+    barrier = threading.Barrier(12)
+    created: list[Path] = []
+    errors: list[Exception] = []
+    fixed = datetime(2026, 12, 16, 22, 0, 0)
+
+    def worker():
+        try:
+            barrier.wait()
+            created.append(make_batch_dir(tmp_path / "out", now=fixed))
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker) for _ in range(12)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert errors == []
+    assert len(created) == 12
+    assert len({path.name for path in created}) == 12
+    assert len({path for path in created}) == 12

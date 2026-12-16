@@ -9,8 +9,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
@@ -33,20 +35,41 @@ FALLBACK_BASES: tuple[str, ...] = (
 class ModelFile:
     filename: str
     size_bytes: int  # 官方公布的字节数，用于快速判断是否完整
+    sha256: str = ""  # 官方文件的完整 SHA-256（为空时只校验字节数，供测试/自定义模型）
 
 
 # htdemucs_ft：4 个微调模型 + 1 个主模型（demucs/remote/files.txt）
 HTDEMUCS_FT_FILES: tuple[ModelFile, ...] = (
-    ModelFile("955717e8-8726e21a.th", 84_141_911),
-    ModelFile("f7e0c4bc-ba3fe64a.th", 84_141_271),
-    ModelFile("d12395a8-e57c48e6.th", 84_141_271),
-    ModelFile("92cfc3b6-ef3bcb9c.th", 84_141_271),
-    ModelFile("04573f0d-f3cf25b2.th", 84_141_271),
+    ModelFile(
+        "955717e8-8726e21a.th",
+        84_141_911,
+        "8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4",
+    ),
+    ModelFile(
+        "f7e0c4bc-ba3fe64a.th",
+        84_141_271,
+        "ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066",
+    ),
+    ModelFile(
+        "d12395a8-e57c48e6.th",
+        84_141_271,
+        "e57c48e6b0e38af4f7118d7bd08c49f0a0c0edf7d09143bdd902ea0d237303e6",
+    ),
+    ModelFile(
+        "92cfc3b6-ef3bcb9c.th",
+        84_141_271,
+        "ef3bcb9c8b40d14ae5d51b6db2587339cc12c6b77c0be151ce6d69002e087bf2",
+    ),
+    ModelFile(
+        "04573f0d-f3cf25b2.th",
+        84_141_271,
+        "f3cf25b222c4eed7cd49dd8b2c9597d50c18bd154090f7b919cfa5f93cf22c49",
+    ),
 )
 
 MODEL_FILES: dict[str, tuple[ModelFile, ...]] = {
     "htdemucs_ft": HTDEMUCS_FT_FILES,
-    "htdemucs": (ModelFile("955717e8-8726e21a.th", 84_141_911),),
+    "htdemucs": (HTDEMUCS_FT_FILES[0],),
 }
 
 ProgressFn = Callable[[float, str], None]
@@ -61,17 +84,40 @@ def checkpoints_dir() -> Path:
     return paths.demucs_checkpoints_dir()
 
 
+@lru_cache(maxsize=64)
+def _hash_matches(path_text: str, mtime_ns: int, size: int, expected: str) -> bool:
+    """按 (路径, mtime, 大小, 期望摘要) 缓存结果，避免每次自检都重读 400MB。"""
+    del mtime_ns, size  # 它们是缓存键的一部分，不参与哈希本身的计算。
+    digest = hashlib.sha256()
+    try:
+        with open(path_text, "rb") as fh:
+            while True:
+                block = fh.read(1048576)
+                if not block:
+                    break
+                digest.update(block)
+    except OSError:
+        return False
+    return digest.hexdigest() == expected.lower()
+
+
 def _is_complete(path: Path, item: ModelFile) -> bool:
-    """权重的完整性只看一件事：字节数是否等于官方公布的值。
+    """权重必须同时满足官方字节数和（若提供）完整 SHA-256。
 
     以前只判断「大于 1 KB」，于是断电、杀进程、下载器半路退出留下的半截
     `.th` 会被当成好的，demucs 加载时才炸，而错误是 `torch.load` 的
-    UnpicklingError —— 用户拿到的是「分离失败」四个字。
+    UnpicklingError —— 用户拿到的是「分离失败」四个字。仅比字节数仍挡不住
+    等长的损坏文件，所以正式模型表还带官方 SHA-256。
     """
     try:
-        return path.stat().st_size == item.size_bytes
+        stat = path.stat()
     except OSError:
         return False
+    if stat.st_size != item.size_bytes:
+        return False
+    if not item.sha256:
+        return True
+    return _hash_matches(str(path), stat.st_mtime_ns, stat.st_size, item.sha256)
 
 
 def missing_files(model: str = "htdemucs_ft") -> list[ModelFile]:
@@ -108,6 +154,9 @@ def ensure_weights(
     on_log(f"需下载 {len(missing)} 个权重文件（约 {total_bytes / 1048576:.0f} MB）")
 
     for item in missing:
+        if cancel is not None and cancel.is_set():
+            on_log("已取消下载模型权重")
+            return False
         dest = target_dir / item.filename
         if dest.exists():
             # 半截文件先删掉：留着它下载器可能「接着下」，补齐的却是一段
@@ -127,13 +176,22 @@ def ensure_weights(
                     on_progress(min(0.999, overall), f"下载模型 {_item.filename}（{done / 1048576:.0f}/{size / 1048576:.0f} MB）")
 
             try:
-                net.download(url, dest, connections=8, on_progress=report, cancel=cancel)
+                net.download(
+                    url,
+                    dest,
+                    connections=8,
+                    on_progress=report,
+                    cancel=cancel,
+                    expected_sha256=item.sha256 or None,
+                )
                 last_error = ""
                 break
             except Exception as exc:  # noqa: BLE001 - 换下一个源
                 last_error = f"{exc}"
                 log.warning("权重源失败 %s：%s", url, exc)
                 on_log(f"该源下载失败，切换下一个源…（{exc}）")
+                if cancel is not None and cancel.is_set():
+                    return False
         if last_error:
             log.error("权重下载失败 %s：%s", item.filename, last_error)
             on_log(f"下载失败：{item.filename}（{last_error}）")
