@@ -1,0 +1,290 @@
+{
+  "references": [
+    {
+      "id": 1,
+      "fact": "vocal2midi 把含伴奏的音频先分离出人声轨，再转写为 MIDI，输出可导入 DAW 的 .mid 与音符明细表",
+      "sources": [{"source": "README.md", "locator": "开篇第 1-5 行", "evidence": "把歌曲里的人声旋律提取为 MIDI 文件——一次可以排入多首，让它自己跑完。输入含伴奏的音频，程序会先分离出人声轨，再将人声转写为 MIDI 音符序列，输出可直接导入 DAW（Ableton Live、Logic Pro、FL Studio 等）的 .mid 文件及音符明细表。"}],
+      "kind": "direct",
+      "status": "产品说明"
+    },
+    {
+      "id": 2,
+      "fact": "支持 mp3 / wav / flac，可一次拖入或添加多首；已是干声人声时可勾选跳过分离",
+      "sources": [{"source": "README.md", "locator": "快速开始 第1步", "evidence": "把歌曲拖进窗口（也可以点「添加歌曲…」多选，mp3 / wav / flac 都行）——可以一次给多首，它们按顺序排进队列；如果文件已是干声人声，先在「人声分离」页勾选「已是人声轨（跳过分离）」"}],
+      "kind": "direct",
+      "status": "已实现功能"
+    },
+    {
+      "id": 3,
+      "fact": "每首曲目输出三类产物：<歌名>_vocals.wav 人声轨、<歌名>_vocals.mid 最终 MIDI（含 pitch bend）、<歌名>_vocals_notes.csv 音符事件明细",
+      "sources": [{"source": "README.md", "locator": "输出说明 文件表", "evidence": "<歌名>_vocals.wav｜Demucs 分离出的人声轨（重试时自动复用，不重算）；<歌名>_vocals.mid｜最终人声 MIDI，含 pitch bend，可直接拖入 DAW；<歌名>_vocals_notes.csv｜音符事件明细（起始 / 结束 / 时长 / 音高 / 幅度 / 弯音），可用 Excel 打开核对"}],
+      "kind": "direct",
+      "status": "已实现功能"
+    },
+    {
+      "id": 4,
+      "fact": "Demucs 4.1.0 负责源分离，默认模型 htdemucs_ft，权重按需下载",
+      "sources": [{"source": "README.md", "locator": "使用的库 表格第 1 行", "evidence": "Demucs | 4.1.0 | 源分离：从混音中剥离人声（默认模型 htdemucs_ft，权重按需下载）"}],
+      "kind": "direct",
+      "status": "已实现依赖"
+    },
+    {
+      "id": 5,
+      "fact": "SwiftF0 0.3.0 负责音高跟踪：人声 → 连续 F0 → MIDI（含 pitch bend）",
+      "sources": [{"source": "README.md", "locator": "使用的库 表格第 2 行", "evidence": "SwiftF0 | 0.3.0 | 音高跟踪：人声 → 连续 F0 → MIDI（含 pitch bend）"}],
+      "kind": "direct",
+      "status": "已实现依赖"
+    },
+    {
+      "id": 6,
+      "fact": "PySide6 6.9.3（Essentials）提供原生桌面界面，无需浏览器",
+      "sources": [{"source": "README.md", "locator": "使用的库 表格第 3 行", "evidence": "PySide6 | 6.9.3（Essentials） | 桌面界面，原生窗口，无需浏览器"}],
+      "kind": "direct",
+      "status": "已实现依赖"
+    },
+    {
+      "id": 7,
+      "fact": "PyTorch 随 demucs 带入，是 Demucs 推理后端，装 CUDA 版可 GPU 加速；onnxruntime 随 swift-f0 带入，CPU 即可；ffmpeg 由 imageio-ffmpeg 提供，安装版自带 runtime/bin/ffmpeg.exe",
+      "sources": [{"source": "README.md", "locator": "使用的库 表格第 4-7 行", "evidence": "PyTorch | 随 demucs 自动带入 | Demucs 的推理后端；装 CUDA 版可 GPU 加速；onnxruntime | 随 swift-f0 带入 | SwiftF0 的推理后端（CPU 即可，无需 GPU）；ffmpeg | imageio-ffmpeg 提供 | mp3/flac 解码；安装版自带 runtime/bin/ffmpeg.exe"}],
+      "kind": "direct",
+      "status": "已实现依赖"
+    },
+    {
+      "id": 8,
+      "fact": "README 载明的选型实测：SwiftF0 帧级音高中位误差 7.1¢（basic-pitch 25.8¢），音符 F1 0.83（basic-pitch 0.60），端到端更快，且能保住颤音与滑音",
+      "sources": [{"source": "README.md", "locator": "使用的库 引用块", "evidence": "为什么不用 basic-pitch：两者在 Demucs 分离后的单人声轨上实测过一轮，SwiftF0 的帧级音高中位误差 7.1¢（basic-pitch 25.8¢）、音符 F1 0.83（basic-pitch 0.60）、端到端快 1.9×，且能保住颤音与滑音。"}],
+      "kind": "direct",
+      "status": "已载明的实测结论"
+    },
+    {
+      "id": 9,
+      "fact": "对比测试的对象与口径：Ayase《幽霊東京》人声轨，210.7 s，44.1 kHz 立体声；统一 16 kHz / HOP=256（16 ms）/ 13167 帧 / f0 70-900 Hz",
+      "sources": [{"source": "docs/swiftf0-vs-basic-pitch.md", "locator": "开头第 1-5 行", "evidence": "测试对象：out/Ayase - 幽霊東京_vocals.wav（Demucs 分离，44.1 kHz 立体声，210.7 s）。参照基准：librosa pYIN（独立第三方，不当作绝对真值）+ 谐波显著性裁判（完全不依赖参照）。统一口径：16 kHz / HOP=256（16 ms）/ 13167 帧 / f0 ∈ [70, 900] Hz。"}],
+      "kind": "direct",
+      "status": "测试口径"
+    },
+    {
+      "id": 10,
+      "fact": "逐帧音准：SwiftF0 中位 7.1¢、P90 36.6¢、±50¢ 内 92.9%、八度错误 0.8%；basic-pitch 对应 25.8¢、397.5¢、78.3%、5.1%；逐帧更准的一方 SwiftF0 占 79.5%",
+      "sources": [{"source": "docs/swiftf0-vs-basic-pitch.md", "locator": "逐帧音准 表格", "evidence": "中位绝对误差 7.1¢ / 25.8¢；P90 绝对误差 36.6¢ / 397.5¢；±50¢ 以内 92.9% / 78.3%；八度错误率 0.8% / 5.1%；逐帧更准的一方 79.5% / —；打平 16.7%"}],
+      "kind": "direct",
+      "status": "6038 帧上的实测"
+    },
+    {
+      "id": 11,
+      "fact": "独立裁判（谐波显著性，不依赖 pYIN）：在两者相差 ≥2 半音的 656 个分歧帧上，SwiftF0 胜 93.8%，basic-pitch 胜 3.5%",
+      "sources": [{"source": "docs/swiftf0-vs-basic-pitch.md", "locator": "独立裁判段", "evidence": "独立裁判（谐波显著性，不用 pYIN）：在两者相差 ≥2 半音的 656 个分歧帧上，按 f0…8·f0 处是否有能量峰判定——SwiftF0 胜 93.8%，basic-pitch 胜 3.5%。"}],
+      "kind": "direct",
+      "status": "独立裁判结果"
+    },
+    {
+      "id": 12,
+      "fact": "音符级 F1：SwiftF0（pitch_hold_ms=30）699 个音符，Precision 0.856、Recall 0.821、F1 0.838；basic-pitch（minimum_note_length=58 ms）993 个音符、F1 0.632，默认 100 ms 为 0.604",
+      "sources": [{"source": "docs/swiftf0-vs-basic-pitch.md", "locator": "音符级 表格", "evidence": "SwiftF0（pitch_hold_ms=30） | 699 | 0.856 | 0.821 | 0.838；basic-pitch（minimum_note_length=58 ms） | 993 | 0.548 | 0.747 | 0.632；basic-pitch（默认 100 ms） | 660 | 0.635 | 0.576 | 0.604"}],
+      "kind": "direct",
+      "status": "同尺同参照集实测"
+    },
+    {
+      "id": 13,
+      "fact": "速度：210 s 音频从 44.1 kHz 立体声 wav 开始，SwiftF0 合计 1.32 s，basic-pitch 2.332 s",
+      "sources": [{"source": "docs/swiftf0-vs-basic-pitch.md", "locator": "速度 表格", "evidence": "SwiftF0 | 0.062 s | 1.255 s（含 soxr 重采样 + segment_notes） | 1.32 s；basic-pitch | （含在内） | — | 2.332 s"}],
+      "kind": "direct",
+      "status": "同机实测"
+    },
+    {
+      "id": 14,
+      "fact": "basic-pitch 的音符只能落在整半音格子上；SwiftF0 给连续 F0 曲线，颤音、滑音、换音过程都在其中；示例曲 34 s 与 37.5 s 处 basic-pitch 多出两个孤立错误高音（G4、F4#）",
+      "sources": [{"source": "docs/swiftf0-vs-basic-pitch.md", "locator": "图 1 说明段", "evidence": "basic-pitch 的每个音符只能落在整半音的格子上（橙色方块），SwiftF0 给的是连续的 F0 曲线（蓝色），颤音、滑音、换音过程都在里面。图里 34 s 和 37.5 s 处 basic-pitch 还多出两个孤立的错误高音（G4、F4#）。"}],
+      "kind": "direct",
+      "status": "定性对比说明"
+    },
+    {
+      "id": 15,
+      "fact": "自建「整数音符 + 音符窗内连续 F0 弯音」的 MIDI 回放后，中位误差 8.5¢、±50¢ 90.6%、八度 0.8%，几乎等于原始连续 F0 的 7.9¢ / 91.0%",
+      "sources": [{"source": "docs/swiftf0-vs-basic-pitch.md", "locator": "保留颤音段", "evidence": "回放后中位误差 8.5¢ / ±50¢ 90.6% / 八度 0.8%——几乎等于它原始连续 F0 的 7.9¢ / 91.0%。也就是说 SwiftF0 → MIDI 这一步几乎不损失音准信息"}],
+      "kind": "direct",
+      "status": "实测"
+    },
+    {
+      "id": 16,
+      "fact": "换引擎落地后的验收：657 音符、严格匹配 F1 0.833（basic-pitch 0.602）、MIDI 回放中位 9.2¢ / ±50¢ 91.2% / 八度 0.75%、实时倍率 159×",
+      "sources": [{"source": "docs/swiftf0-vs-basic-pitch.md", "locator": "落地（已完成） 段", "evidence": "实测校验（.tmp/verify_new_engine.py）：657 音符、严格匹配 F1 0.833（basic-pitch 0.602）、MIDI 回放中位 9.2¢ / ±50¢ 91.2% / 八度 0.75%、实时倍率 159×。"}],
+      "kind": "direct",
+      "status": "已完成的实现验收"
+    },
+    {
+      "id": 17,
+      "fact": "代码按「核心层 + 界面层」组织：分离层与转写层互不耦合，桌面界面只是核心层的调用方，core.batch 负责按队列顺序把多首曲目逐个跑完；core 不 import PySide6，可单独测试",
+      "sources": [{"source": "README.md", "locator": "技术原理", "evidence": "代码按「核心层 + 界面层」组织：分离层与转写层互不耦合，桌面界面只是核心层的调用方，core.batch 负责按队列顺序把多首曲目逐个跑完。"}, {"source": "README.md", "locator": "项目结构 core/ 注释", "evidence": "core/ # 业务层，不 import PySide6，可单独测试"}],
+      "kind": "direct",
+      "status": "架构现状"
+    },
+    {
+      "id": 18,
+      "fact": "core 目录含 params、separation、transcription、pipeline、pacing、queue、batch、names、cancellation、net、mirrors、install_plan、installer、weights、environment、settings 共 16 个模块",
+      "sources": [{"source": "README.md", "locator": "项目结构 core/ 清单", "evidence": "params.py 参数注册表；separation.py 分离层；transcription.py 转写层；pipeline.py 单首曲目的两阶段流水线；pacing.py 心跳、卡住判定、状态行措辞；queue.py 队列；batch.py 批次执行器；names.py 产物命名；cancellation.py 取消信号；net.py 多连接断点续传下载器；mirrors.py 国内镜像测速与排序；install_plan.py 装依赖前先规划；installer.py 依赖安装引擎；weights.py demucs 权重按需下载；environment.py 环境自检报告；settings.py 用户配置读写"}],
+      "kind": "calculated",
+      "status": "按 README 清单逐条计数",
+      "derivation": "README 的 core/ 代码块列出 16 个 .py 文件，逐条计数得 16。"
+    },
+    {
+      "id": 19,
+      "fact": "ui 目录含 main_window、queue_panel、batch_worker、deps_dialog、theme、widgets 共 6 个模块，只调用 core.*",
+      "sources": [{"source": "README.md", "locator": "项目结构 ui/ 清单", "evidence": "ui/ # 界面层，只调用 core.*；main_window.py 主窗口；queue_panel.py 队列列表、增删、上移下移、取件；batch_worker.py 把批次执行器放到 QThread 上跑；deps_dialog.py 依赖安装进度对话框；theme.py 深/浅/跟随系统主题引擎；widgets.py 卡片、参数行、只读文本对话框"}],
+      "kind": "calculated",
+      "status": "按 README 清单逐条计数",
+      "derivation": "README 的 ui/ 代码块列出 6 个 .py 文件，逐条计数得 6。"
+    },
+    {
+      "id": 20,
+      "fact": "界面层只调用 core.batch.run_batch()，业务层通过回调上报「进度 / 日志 / 曲目状态 / 取消」",
+      "sources": [{"source": "README.md", "locator": "分层约定 第 1 条", "evidence": "界面层只调用 core.batch.run_batch()，业务层通过回调上报「进度 / 日志 / 曲目状态 / 取消」，界面逻辑与业务逻辑彻底解耦。"}],
+      "kind": "direct",
+      "status": "分层约定"
+    },
+    {
+      "id": 21,
+      "fact": "测试时把分离、转写换成内存假实现即可整台跑起来，不需要真的加载模型；全套测试不加载 torch / demucs、不碰 GPU，一秒内跑完",
+      "sources": [{"source": "README.md", "locator": "分层约定 第 2 条 / 跑测试 段", "evidence": "批次执行器有两个业务依赖（分离、转写），测试时换成内存假实现就能整台跑起来，不需要真的加载模型。全套测试不加载 torch / demucs、不碰 GPU，一秒内跑完"}],
+      "kind": "direct",
+      "status": "现有测试能力"
+    },
+    {
+      "id": 22,
+      "fact": "换转写引擎只改 core/transcription.py 内部，保持 transcribe_file() 的签名与事件格式 (start_s, end_s, pitch_midi, amplitude, [bend…]) 不变，界面一行都不用改",
+      "sources": [{"source": "README.md", "locator": "分层约定 第 3 条", "evidence": "换转写引擎只改 core/transcription.py 内部，保持 transcribe_file() 的签名与事件格式 (start_s, end_s, pitch_midi, amplitude, [bend…]) 不变，界面一行都不用改。"}],
+      "kind": "direct",
+      "status": "分层约定"
+    },
+    {
+      "id": 23,
+      "fact": "队列是长期对象，批次只是它的一次执行：跑批期间可继续加歌排到队尾；失败不影响其余曲目；重试复用已分离的 wav，只重跑转写；取消在当前分段结束生效、退回待转换且不算失败；一批曲目共用参数与输出目录，跑批期间锁定；关窗退出后再打开，队列、顺序与每首状态都还在",
+      "sources": [{"source": "README.md", "locator": "队列 全节", "evidence": "队列是长期存在的对象，批次只是它的一次执行。跑批期间也可以继续拖——新歌排到队尾，等下一批才跑。某一首失败不会弄停其余…失败的曲目重跑时会回到它自己那个批次目录。如果上次已经分离出了人声轨，就只重跑转写…点「取消」后，正在分离的那一首会在当前分段结束时停下，退回「待转换」；它不会算作失败…一次批次的曲目共用同一套参数与输出目录；跑批期间这些控件会锁住…关闭窗口即退出程序；下次打开时队列、顺序与每首的状态都还在"}],
+      "kind": "direct",
+      "status": "已实现行为"
+    },
+    {
+      "id": 24,
+      "fact": "进度状态行形如「第 3/8 首 · 分离中 · a.mp3 · 已用 1:05」，并显示百分比；卡住时换成「仍在分离」并追加日志",
+      "sources": [{"source": "README.md", "locator": "快速开始 第2步与第6步", "evidence": "百分比印在进度条里，下面一行写着 第 3/8 首 · 分离中 · a.mp3 · 已用 1:05 … 进度长时间不动时，状态行会自己换成 第 3/8 首 · 仍在分离 · a.mp3 · 已 2:31 并往日志追加一行"}],
+      "kind": "direct",
+      "status": "界面上报方式"
+    },
+    {
+      "id": 25,
+      "fact": "程序不猜剩余时间，只报「已用」与「已完成」",
+      "sources": [{"source": "README.md", "locator": "快速开始 第6步", "evidence": "程序不猜剩余时间，只报「已用」与「已完成」，理由见 docs/adr/0003-honest-heartbeat-no-eta.md"}],
+      "kind": "direct",
+      "status": "产品决策"
+    },
+    {
+      "id": 26,
+      "fact": "转写参数共 11 个：onset_threshold 0.3-0.9 默认 0.5；frame_threshold 0.05-0.95 默认 0.3；min_note_length_ms 10-400 默认 50；f0_min 40-400 默认 70；f0_max 200-2000 默认 900；pitch_hold_ms 0-200 默认 0；velocity_floor 0-0.6 默认 0；bend_range 0-24 默认 2；tempo 40-240 默认 120；quantize off/1/4/1/8/1/16/1/32 默认 off；transpose -24-24 默认 0",
+      "sources": [{"source": "README.md", "locator": "界面与参数 参数表", "evidence": "| 参数 | 范围 | 默认 | 说明 | 的 11 行：onset_threshold 0.3–0.9/0.5；frame_threshold 0.05–0.95/0.3；min_note_length_ms 10–400/50；f0_min 40–400/70；f0_max 200–2000/900；pitch_hold_ms 0–200/0；velocity_floor 0–0.6/0；bend_range 0–24/2；tempo 40–240/120；quantize off…/off；transpose -24–24/0"}],
+      "kind": "direct",
+      "status": "参数注册表现状"
+    },
+    {
+      "id": 27,
+      "fact": "自定义参数支持空格、逗号、分号、换行分隔，输入时实时解析并显示识别结果，写错的键名单独提示；优先级为 默认值 < 滑动条/输入框 < 自定义参数文本",
+      "sources": [{"source": "README.md", "locator": "自定义参数 段与 参数优先级", "evidence": "支持四种写法（空格、逗号、分号、换行都能分隔）… 输入时会实时解析并显示识别结果；写错的键名会单独提示，不会影响其它参数生效。自定义参数优先级高于滑动条。| 参数优先级：默认值 < 滑动条/输入框 < 自定义参数文本"}],
+      "kind": "direct",
+      "status": "已实现功能"
+    },
+    {
+      "id": 28,
+      "fact": "产物输出至 out/，每一批开一个新的时间戳子目录（示例 20251020-214530 / 20251021-091502），哪怕只有一首歌也单独建目录；同一批同名歌曲后一首追加序号 song-2；同名 wav 已存在时复用，换参数要重算时勾选覆盖",
+      "sources": [{"source": "README.md", "locator": "输出说明 全节", "evidence": "所有产物输出至 out/ 目录…每一批开一个新的时间戳子目录…哪怕这一批只有一首歌，也会单独建一个子目录…同一批里出现两首同名歌曲…后一首的产物主名会追加序号（song-2）…同名 wav 已存在时会被复用，换参数要重算时在界面上勾选覆盖"}],
+      "kind": "direct",
+      "status": "已实现行为"
+    },
+    {
+      "id": 29,
+      "fact": "安装包不需要预装 Python 和 ffmpeg；可选 NVIDIA GPU + CUDA 版 PyTorch；磁盘：安装约 30 MB，依赖 CPU 版约 1.2 GB、GPU 版约 3.8 GB，模型权重 401 MB 按需下载",
+      "sources": [{"source": "README.md", "locator": "环境要求", "evidence": "安装包不需要预装 Python 和 ffmpeg，一切随包/自动下载；可选：NVIDIA GPU + CUDA 版 PyTorch（分离从数分钟缩短到数十秒）；磁盘：安装约 30 MB；依赖 CPU 版约 1.2 GB，GPU 版约 3.8 GB；模型权重 401 MB 按需下载"}],
+      "kind": "direct",
+      "status": "环境要求"
+    },
+    {
+      "id": 30,
+      "fact": "安装包压缩后 10.8 MB；payload 合计 21.75 MB，其中 Python 3.12 embed 运行时 21.5 MB、应用本体 0.22 MB、启动器 vocal2midi.exe 52 KB、文档 28 KB",
+      "sources": [{"source": "README.md", "locator": "安装 体积表", "evidence": "安装包只有 10.8 MB…Python 3.12 embed 运行时（含标准库）21.5 MB；应用本体（含全部源码、图标）0.22 MB；启动器 vocal2midi.exe 52 KB；文档 28 KB；payload 合计 21.75 MB；安装包压缩后 10.8 MB"}],
+      "kind": "direct",
+      "status": "当前安装包构成"
+    },
+    {
+      "id": 31,
+      "fact": "安装时依赖处理四步：实测国内镜像真实下载速度并排序；从最快镜像下载、失败换下一个（共尝试前 3 名）；识别显卡装 CUDA 版 torch（约 2.7 GB）或 CPU 版（约 105 MB）；全部装完做导入自检，通过后写标记文件，之后启动不再检查",
+      "sources": [{"source": "README.md", "locator": "安装 步骤 1-4", "evidence": "1. 安装器实测国内镜像的真实下载速度（不是只 ping 延迟），排出快慢顺序 2. 从最快的镜像下载全部依赖；失败会自动换下一个镜像（共尝试前 3 名）3. 自动识别显卡：有 NVIDIA 显卡就装 CUDA 版 torch（约 2.7 GB），否则装 CPU 版（约 105 MB）4. 全部装完做一次导入自检，通过后写标记文件，之后启动不再检查"}],
+      "kind": "direct",
+      "status": "已实现安装流程"
+    },
+    {
+      "id": 32,
+      "fact": "程序内不会偷偷开始下载：缺依赖时首屏只做一次检查，然后在依赖对话框里让用户选择在线安装或用离线包目录；离线包可用 python -m vocal2midi.core.installer --make-bundle <目录> 生成",
+      "sources": [{"source": "README.md", "locator": "安装 段末", "evidence": "程序内不会偷偷开始下载：缺依赖时首屏只做一次检查，然后在依赖对话框里等你选择「在线安装」或「用一个离线包目录」。离线包在任意一台联网机器上用 python -m vocal2midi.core.installer --make-bundle <目录> 生成，整个目录可以拷到离线机器上直接用。"}],
+      "kind": "direct",
+      "status": "已实现行为"
+    },
+    {
+      "id": 33,
+      "fact": "依赖装到一半可以取消，下次运行 vocal2midi.exe --repair 会接着装，也支持指定本地 wheel 目录",
+      "sources": [{"source": "README.md", "locator": "安装 引用提示", "evidence": "依赖装到一半可以取消；下次运行 vocal2midi.exe --repair 会接着装（也支持指定本地 wheel 目录）。"}],
+      "kind": "direct",
+      "status": "已实现行为"
+    },
+    {
+      "id": 34,
+      "fact": "效果预期：实测 210 秒日文歌曲人声轨，回放 MIDI 对 pYIN 参照的中位误差 9.2¢、91% 的音符在 ±50¢ 内、八度错误 0.75%",
+      "sources": [{"source": "README.md", "locator": "效果预期 第 2 条", "evidence": "实测（210 秒日文歌曲人声轨）：回放 MIDI 对 pYIN 参照的中位误差 9.2¢、91% 的音符在 ±50¢ 内、八度错误 0.75%。"}],
+      "kind": "direct",
+      "status": "实测结果"
+    },
+    {
+      "id": 35,
+      "fact": "Spotify 的 vocadito 数据集实验显示，两位专业乐手独立标注同一段人声，互相一致性 F-measure 仅 0.64，因此本类工具的准确率上限约 70~80%",
+      "sources": [{"source": "README.md", "locator": "效果预期 第 3 条", "evidence": "人声转谱本身不存在唯一正确答案。Spotify 的 vocadito 数据集实验显示，两位专业乐手独立标注同一段人声，互相一致性 F-measure 仅 0.64。因此本类工具的准确率上限约 70~80%。"}],
+      "kind": "direct",
+      "status": "外部研究引用"
+    },
+    {
+      "id": 36,
+      "fact": "默认不做时间量化，保留演唱的真实节奏；需要对齐时把「量化精度」设为 1/16 之类",
+      "sources": [{"source": "README.md", "locator": "效果预期 第 4 条", "evidence": "默认不做时间量化（保留演唱的真实节奏）；需要对齐时把「量化精度」设为 1/16 之类即可。"}],
+      "kind": "direct",
+      "status": "默认行为"
+    },
+    {
+      "id": 37,
+      "fact": "版本号遵循语义化版本，标签写作 V主.次.补丁；版本号唯一真源是 src/vocal2midi/__init__.py 的 __version__，构建脚本读取后传给安装包与启动器",
+      "sources": [{"source": "README.md", "locator": "更新日志 段", "evidence": "版本号遵循语义化版本，标签写作 V主.次.补丁（大写 V）…版本号的唯一真源是 src/vocal2midi/__init__.py 里的 __version__。installer/build_installer.ps1 从那里读取，并传给安装包（/DAppVersion）和启动器（自动生成的汇编特性文件），三处不会各写各的。"}],
+      "kind": "direct",
+      "status": "版本管理约定"
+    },
+    {
+      "id": 38,
+      "fact": "项目代码按 MIT 许可证发布；第三方组件许可：Demucs MIT、SwiftF0 MIT、PySide6 LGPL-3.0、PyTorch BSD-3-Clause",
+      "sources": [{"source": "README.md", "locator": "许可证 段", "evidence": "本项目代码按 MIT 许可证发布。所用第三方组件的许可证如下：Demucs | MIT；SwiftF0 | MIT；PySide6 | LGPL-3.0；PyTorch | BSD-3-Clause"}],
+      "kind": "direct",
+      "status": "许可证声明"
+    },
+    {
+      "id": 39,
+      "fact": "调优指南：短碎音多时提高切分灵敏度到 0.7~0.9、最短音符 100~150 ms；音符拖尾时降到 0.3~0.4；出现八度/五度错音时收紧音高范围；弱唱漏检时置信度阈值 0.2；对不上节拍时 quantize 设 1/16 并填真实 BPM；伴奏残留多时确认用 htdemucs_ft 或对比 mdx_extra_q",
+      "sources": [{"source": "README.md", "locator": "参数参考 调优指南 表", "evidence": "短碎音、鬼音较多 | 切分灵敏度 0.7~0.9（更保守），最短音符 100~150 ms；音符拖尾、该断不断 | 切分灵敏度 0.3~0.4；出现八度/五度错音 | 收紧最低/最高音高至实际人声音域；弱唱、气声音符漏检 | 置信度阈值 0.2，并适当提高力度下限；音符对不上节拍 | quantize 设为 1/16，并把 tempo 设成歌曲实际 BPM；伴奏残留过多 | 确认使用 htdemucs_ft，或改用 mdx_extra_q 对比"}],
+      "kind": "direct",
+      "status": "调参建议"
+    },
+    {
+      "id": 40,
+      "fact": "所有路径决策集中在 paths.py：同一份代码在开发态 src/ 布局与安装态 runtime/ + app/ 布局下都能找到正确位置",
+      "sources": [{"source": "README.md", "locator": "分层约定 第 4 条", "evidence": "所有路径决策集中在 paths.py：同一份代码在「开发态的 src/ 布局」和「安装态的 runtime/ + app/ 布局」下都能找到正确位置。"}],
+      "kind": "direct",
+      "status": "分层约定"
+    }
+  ],
+  "gaps": [
+    "README 与 docs 未提供应用界面截图，因此演示中不使用伪界面截图；界面相关页面以结构与行为描述呈现。",
+    "README 仅说明『安装包只有 10.8 MB』为当前版本，未标注具体版本号；演示按 README 现状表述，不写具体版本。"
+  ]
+}

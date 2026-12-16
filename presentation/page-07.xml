@@ -1,0 +1,131 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="520" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 06 架构</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <p>core 不依赖 PySide6，可脱离界面单独测试</p>
+      </content>
+    </shape>
+
+    <shape type="rect" topLeftX="64" topLeftY="136" width="520" height="132">
+      <fill>
+        <fillColor color="rgb(250,246,242)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="80" topLeftY="146" width="300" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(224,84,54)" letterSpacing="1">
+        <p>ui/ · 6 个模块</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="80" topLeftY="176" width="480" height="64">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.6">
+        <!-- citation: [19] -->
+        <p>main_window · queue_panel · batch_worker</p>
+        <p>deps_dialog · theme · widgets</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="104" topLeftY="272" width="480" height="24">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <!-- citation: [20] -->
+        <p>只调用 core.batch.run_batch()，通过回调上报进度 / 日志 / 状态 / 取消</p>
+      </content>
+    </shape>
+    <line startX="88" startY="270" endX="88" endY="302">
+      <border color="rgb(224,84,54)" width="2"/>
+      <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+    </line>
+
+    <shape type="rect" topLeftX="64" topLeftY="306" width="520" height="166">
+      <fill>
+        <fillColor color="rgb(247,247,248)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="80" topLeftY="316" width="300" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(224,84,54)" letterSpacing="1">
+        <p>core/ · 16 个模块</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="80" topLeftY="346" width="490" height="112">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.6">
+        <!-- citation: [18] -->
+        <p>params · separation · transcription · pipeline</p>
+        <p>pacing · queue · batch · names</p>
+        <p>cancellation · net · mirrors · install_plan</p>
+        <p>installer · weights · environment · settings</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="628" topLeftY="136" width="268" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(20,22,26)" letterSpacing="1">
+        <p>分层约定</p>
+      </content>
+    </shape>
+    <line startX="628" startY="164" endX="896" endY="164">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="628" topLeftY="176" width="268" height="26">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>换引擎只改一处</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="628" topLeftY="204" width="268" height="64">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [22] -->
+        <p>换掉 core/transcription.py 的内部实现，签名与事件格式不变，界面不用动。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="628" topLeftY="290" width="268" height="26">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>测试不加载模型</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="628" topLeftY="318" width="268" height="64">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [21] -->
+        <p>分离与转写换成内存假实现，整台流程都能跑；全套测试一秒内完成。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="628" topLeftY="404" width="268" height="26">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>路径集中决策</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="628" topLeftY="432" width="268" height="50">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [40] -->
+        <p>paths.py 同时适配开发态 src/ 与安装态 runtime/ 两种布局。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>07</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [17] -->
+      <p>代码分成两层：ui 只负责画面，core 负责所有业务，core 不 import PySide6，所以可以单独测试。</p>
+      <!-- citation: [20] -->
+      <p>界面只调用 core.batch.run_batch 这一个入口，进度、日志、曲目状态和取消都靠回调上报。</p>
+      <!-- citation: [22] -->
+      <p>好处很直接：换转写引擎只改 transcription.py，签名和事件格式不动，界面一行都不用改。</p>
+      <!-- citation: [21] -->
+      <p>测试时把分离和转写换成内存假实现，整台流程都能跑，全套测试一秒内完成。</p>
+    </content>
+  </note>
+</slide>

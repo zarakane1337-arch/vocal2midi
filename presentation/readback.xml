@@ -1,0 +1,1536 @@
+<presentation id="A9HGsH6k4lK5KudvWV9cZOQ06jg" xmlns="https://www.larkoffice.com/sml/2.0" width="960" height="540">
+  <title>vocal2midi 项目介绍</title>
+  <theme>
+    <textStyles>
+      <headline fontColor="rgba(31, 35, 41, 1)"/>
+      <sub-headline fontColor="rgba(31, 35, 41, 1)"/>
+      <body fontColor="rgba(31, 35, 41, 1)"/>
+      <caption fontColor="rgba(155, 158, 162, 1)" fontSize="14"/>
+    </textStyles>
+  </theme>
+  <slide id="pJJ">
+    <style>
+      <fill id="fJJ">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <img id="bqC" src="EYcMbUZRzoSzqJxg0ghcer6S60f" width="476" height="268" topLeftX="419.99999999999994" topLeftY="28">
+        <crop type="rect" leftOffset="0.10590277777777146" rightOffset="0.1059027777778283" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="476" height="24" topLeftX="420" topLeftY="304" type="text" id="bqp">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="0.5">
+          <p>声波 → 音符：同一条链路的两个端点</p>
+        </content>
+      </shape>
+      <shape width="340" height="24" topLeftX="64" topLeftY="96" type="text" id="bqb">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="2">
+          <p>音乐工具 / 桌面应用</p>
+        </content>
+      </shape>
+      <shape width="390" height="90" topLeftX="58" topLeftY="118" type="text" id="bqt">
+        <content textType="title" fontSize="54" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true" letterSpacing="-1.5">
+          <p>vocal2midi</p>
+        </content>
+      </shape>
+      <shape width="340" height="112" topLeftX="64" topLeftY="220" type="text" id="bqw">
+        <content textType="title" fontSize="27" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true" lineSpacing="multiple:1.35">
+          <p>把歌曲里的人声旋律<br/>提取为 MIDI 文件</p>
+        </content>
+      </shape>
+      <shape width="64" height="3" topLeftX="64" topLeftY="350" presetHandlers="0" type="rect" id="bqM">
+        <fill>
+          <fillColor color="rgba(224, 84, 54, 1)"/>
+        </fill>
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)"/>
+      </shape>
+      <shape width="340" height="80" topLeftX="64" topLeftY="374" type="text" id="bqg">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" lineSpacing="multiple:1.6">
+          <p>Demucs 分离人声 · SwiftF0 连续音高跟踪</p>
+          <p>一次排入多首，按队列自己跑完</p>
+        </content>
+      </shape>
+      <shape width="380" height="24" topLeftX="64" topLeftY="470" type="text" id="bqE">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="0.5">
+          <p>Windows · Python 3.12 · PySide6 原生窗口</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bqq">
+      <content>
+        <p>vocal2midi 做一件事：把一首带伴奏的歌，还原成能拖进 DAW 的音符。</p>
+        <p>它先用 Demucs 把人声从混音里剥离出来，再用 SwiftF0 逐帧跟踪音高，写成 MIDI。</p>
+        <p>整个程序是本地运行的 Windows 桌面应用，不依赖浏览器。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJD">
+    <style>
+      <fill id="fJD">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bqY">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 01 产品定义</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bqI">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>一句话说明白：输入混音，输出 MIDI</p>
+        </content>
+      </shape>
+      <shape width="100" height="26" topLeftX="64" topLeftY="138" type="text" id="bqW">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true" letterSpacing="3">
+          <p>输入</p>
+        </content>
+      </shape>
+      <shape width="640" height="80" topLeftX="176" topLeftY="134" type="text" id="bqZ">
+        <content fontSize="21" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>mp3 / wav / flac，含伴奏的整首歌；一次可以给多首，也可以直接拖进窗口。</p>
+        </content>
+      </shape>
+      <icon width="24" height="24" topLeftX="858" topLeftY="142" iconType="iconpark/Music/sound-wave.svg" id="bqP">
+        <fill>
+          <fillColor color="rgba(224, 84, 54, 1)"/>
+        </fill>
+      </icon>
+      <line id="bqF" startX="64" startY="232" endX="896.0006009613214" endY="232">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="100" height="26" topLeftX="64" topLeftY="252" type="text" id="bqH">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true" letterSpacing="3">
+          <p>处理</p>
+        </content>
+      </shape>
+      <shape width="640" height="80" topLeftX="176" topLeftY="248" type="text" id="bqd">
+        <content fontSize="21" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>Demucs 从混音里剥离人声；SwiftF0 逐帧跟踪音高，再写入 MIDI 与音符明细。</p>
+        </content>
+      </shape>
+      <icon width="24" height="24" topLeftX="858" topLeftY="256" iconType="iconpark/Music/music-rhythm.svg" id="bqs">
+        <fill>
+          <fillColor color="rgba(224, 84, 54, 1)"/>
+        </fill>
+      </icon>
+      <line id="bqB" startX="64" startY="340" endX="896.0006009613214" endY="340">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="100" height="26" topLeftX="64" topLeftY="360" type="text" id="bqf">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true" letterSpacing="3">
+          <p>输出</p>
+        </content>
+      </shape>
+      <shape width="640" height="90" topLeftX="176" topLeftY="356" type="text" id="bqh">
+        <content fontSize="21" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>一份可拖进 DAW 的 .mid，一份可用 Excel 核对的音符 CSV，外加分离出的人声 wav。</p>
+        </content>
+      </shape>
+      <icon width="24" height="24" topLeftX="858" topLeftY="364" iconType="iconpark/Office/file-music-one.svg" id="bqu">
+        <fill>
+          <fillColor color="rgba(224, 84, 54, 1)"/>
+        </fill>
+      </icon>
+      <shape width="700" height="24" topLeftX="64" topLeftY="462" type="text" id="bqj">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>程序在本地运行；模型权重 401 MB 按需下载。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bqz">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>02</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bqX">
+      <content>
+        <p>输入的宽容度很高：mp3、wav、flac 都可以，一次给多首也行，直接把文件拖到窗口上就会排队。</p>
+        <p>中间是两件事：Demucs 先把伴奏剥掉，SwiftF0 再逐帧跟踪人声音高，最后写成 MIDI。</p>
+        <p>输出是三份东西：能直接拖进 DAW 的 mid、可以用 Excel 核对的音符 CSV，还有中间的人声 wav。</p>
+        <p>整个过程在本地完成，首次运行需要下载 401 MB 的分离模型权重。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJx">
+    <style>
+      <fill id="fJx">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bqV">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 02 工作原理</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bqU">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>两阶段流水线：先剥离伴奏，再跟踪音高</p>
+        </content>
+      </shape>
+      <shape width="168" height="22" topLeftX="260" topLeftY="170" type="text" id="bqe">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true" letterSpacing="1.5">
+          <p>阶段 1 · 分离</p>
+        </content>
+      </shape>
+      <shape width="168" height="22" topLeftX="456" topLeftY="170" type="text" id="bqx">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true" letterSpacing="1.5">
+          <p>阶段 2 · 转写</p>
+        </content>
+      </shape>
+      <shape width="168" height="104" topLeftX="64" topLeftY="196" presetHandlers="4" type="round-rect" id="bqv">
+        <fill>
+          <fillColor color="rgba(255, 255, 255, 1)"/>
+        </fill>
+        <border color="rgba(206, 200, 192, 1)" width="1"/>
+        <content verticalAlign="top" paddingTop="16" paddingLeft="18" fontSize="20" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>混音音频</p>
+          <p><span color="rgba(108, 113, 120, 1)" fontSize="14" bold="false">mp3 / wav / flac</span></p>
+        </content>
+      </shape>
+      <shape width="168" height="104" topLeftX="260" topLeftY="196" presetHandlers="4" type="round-rect" id="bqo">
+        <fill>
+          <fillColor color="rgba(250, 246, 242, 1)"/>
+        </fill>
+        <content verticalAlign="top" paddingTop="16" paddingLeft="18" fontSize="20" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>人声轨 wav</p>
+          <p><span color="rgba(108, 113, 120, 1)" fontSize="14" bold="false">Demucs · htdemucs_ft</span></p>
+        </content>
+      </shape>
+      <shape width="168" height="104" topLeftX="456" topLeftY="196" presetHandlers="4" type="round-rect" id="bqD">
+        <fill>
+          <fillColor color="rgba(250, 246, 242, 1)"/>
+        </fill>
+        <content verticalAlign="top" paddingTop="16" paddingLeft="18" fontSize="20" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>连续 F0</p>
+          <p><span color="rgba(108, 113, 120, 1)" fontSize="14" bold="false">SwiftF0 · 16 ms 帧</span></p>
+        </content>
+      </shape>
+      <shape width="168" height="104" topLeftX="652" topLeftY="196" presetHandlers="4" type="round-rect" id="bqQ">
+        <fill>
+          <fillColor color="rgba(224, 84, 54, 1)"/>
+        </fill>
+        <content verticalAlign="top" paddingTop="16" paddingLeft="18" fontSize="20" fontFamily="思源黑体" color="rgba(255, 255, 255, 1)" bold="true">
+          <p>MIDI + CSV</p>
+          <p><span color="rgba(255, 236, 230, 1)" fontSize="14" bold="false">音符 · 弯音 · 明细</span></p>
+        </content>
+      </shape>
+      <line id="bqc" startX="232" startY="248" endX="260.0178514522438" endY="248">
+        <border color="rgba(20, 22, 26, 1)"/>
+        <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+      </line>
+      <line id="bql" startX="428" startY="248" endX="456.0178514522438" endY="248">
+        <border color="rgba(20, 22, 26, 1)"/>
+        <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+      </line>
+      <line id="bqr" startX="624" startY="248" endX="652.0178514522438" endY="248">
+        <border color="rgba(20, 22, 26, 1)"/>
+        <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+      </line>
+      <shape width="832" height="26" topLeftX="64" topLeftY="330" type="text" id="bqG">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>如果文件已经是干声人声，勾选「已是人声轨（跳过分离）」，直接从转写开始。</p>
+        </content>
+      </shape>
+      <shape width="252" height="82" topLeftX="64" topLeftY="376" type="text" id="bqi">
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>分离层与转写层互不耦合</p>
+          <p><span color="rgba(108, 113, 120, 1)" fontSize="14" bold="false">任何一层都能单独替换、单独测试。</span></p>
+        </content>
+      </shape>
+      <shape width="252" height="82" topLeftX="336" topLeftY="376" type="text" id="bqa">
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>界面只调用一个入口</p>
+          <p><span color="rgba(108, 113, 120, 1)" fontSize="14" bold="false">core.batch.run_batch()，进度与状态走回调。</span></p>
+        </content>
+      </shape>
+      <shape width="288" height="82" topLeftX="608" topLeftY="376" type="text" id="bqR">
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>层间契约是一串事件</p>
+          <p><span color="rgba(108, 113, 120, 1)" fontSize="14" bold="false">start / end / pitch_midi / amplitude / bend</span></p>
+        </content>
+      </shape>
+      <shape width="760" height="24" topLeftX="64" topLeftY="470" type="text" id="bqJ">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>分离是整条链路里最贵的一步：重试时复用已分离的 wav，只重跑转写。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bqK">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>03</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bqN">
+      <content>
+        <p>整个流程只有两个阶段，第一个阶段是 Demucs 把人声从混音里分离出来，存成 wav。</p>
+        <p>第二个阶段是 SwiftF0 在 16 毫秒一帧的粒度上跟踪音高，得到一条连续的 F0 曲线，再写成 MIDI 和音符明细。</p>
+        <p>如果拿到的已经是干声，界面里可以直接跳过分离，从转写开始。</p>
+        <p>架构上，界面只调用 core.batch.run_batch 这一个入口，进度、日志、状态和取消都通过回调上报。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJn">
+    <style>
+      <fill id="fJn">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bwp">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 03 技术栈</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bwx">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>栈很薄：三个主依赖，其余随包带入</p>
+        </content>
+      </shape>
+      <shape width="180" height="24" topLeftX="64" topLeftY="132" type="text" id="bqn">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1">
+          <p>库</p>
+        </content>
+      </shape>
+      <shape width="140" height="24" topLeftX="252" topLeftY="132" type="text" id="bwM">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1">
+          <p>版本</p>
+        </content>
+      </shape>
+      <shape width="492" height="24" topLeftX="404" topLeftY="132" type="text" id="bwG">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1">
+          <p>角色</p>
+        </content>
+      </shape>
+      <line id="bwN" startX="64" startY="164" endX="896.0006009613214" endY="164">
+        <border color="rgba(224, 84, 54, 1)"/>
+      </line>
+      <shape width="180" height="42" topLeftX="64" topLeftY="178" type="text" id="bqm">
+        <content fontSize="17" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>Demucs</p>
+        </content>
+      </shape>
+      <shape width="140" height="42" topLeftX="252" topLeftY="178" type="text" id="bwC">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>4.1.0</p>
+        </content>
+      </shape>
+      <shape width="492" height="42" topLeftX="404" topLeftY="178" type="text" id="bwQ">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>源分离：混音 → 人声，默认 htdemucs_ft</p>
+        </content>
+      </shape>
+      <line id="bwV" startX="64" startY="222" endX="896.0006009613214" endY="222">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="180" height="42" topLeftX="64" topLeftY="234" type="text" id="bqT">
+        <content fontSize="17" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>SwiftF0</p>
+        </content>
+      </shape>
+      <shape width="140" height="42" topLeftX="252" topLeftY="234" type="text" id="bww">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>0.3.0</p>
+        </content>
+      </shape>
+      <shape width="492" height="42" topLeftX="404" topLeftY="234" type="text" id="bwe">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>音高跟踪：人声 → 连续 F0 → MIDI，含 pitch bend</p>
+        </content>
+      </shape>
+      <line id="bwa" startX="64" startY="278" endX="896.0006009613214" endY="278">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="180" height="42" topLeftX="64" topLeftY="290" type="text" id="bqA">
+        <content fontSize="17" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>PySide6</p>
+        </content>
+      </shape>
+      <shape width="140" height="42" topLeftX="252" topLeftY="290" type="text" id="bwq">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>6.9.3</p>
+        </content>
+      </shape>
+      <shape width="492" height="42" topLeftX="404" topLeftY="290" type="text" id="bwt">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>原生桌面窗口，不需要浏览器</p>
+        </content>
+      </shape>
+      <line id="bwl" startX="64" startY="334" endX="896.0006009613214" endY="334">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="180" height="42" topLeftX="64" topLeftY="346" type="text" id="bqy">
+        <content fontSize="17" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>PyTorch</p>
+        </content>
+      </shape>
+      <shape width="140" height="42" topLeftX="252" topLeftY="346" type="text" id="bqS">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>随 demucs 带入</p>
+        </content>
+      </shape>
+      <shape width="492" height="42" topLeftX="404" topLeftY="346" type="text" id="bwE">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>Demucs 的推理后端；装 CUDA 版可 GPU 加速</p>
+        </content>
+      </shape>
+      <line id="bwv" startX="64" startY="390" endX="896.0006009613214" endY="390">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="180" height="42" topLeftX="64" topLeftY="402" type="text" id="bqL">
+        <content fontSize="17" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>onnxruntime</p>
+        </content>
+      </shape>
+      <shape width="140" height="42" topLeftX="252" topLeftY="402" type="text" id="bwb">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>随 swift-f0 带入</p>
+        </content>
+      </shape>
+      <shape width="492" height="42" topLeftX="404" topLeftY="402" type="text" id="bwi">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>SwiftF0 的推理后端，CPU 即可</p>
+        </content>
+      </shape>
+      <line id="bqO" startX="64" startY="446" endX="896.0006009613214" endY="446">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="832" height="24" topLeftX="64" topLeftY="458" type="text" id="bwg">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>ffmpeg 由 imageio-ffmpeg 提供，负责 mp3 / flac 解码；安装版自带 runtime/bin/ffmpeg.exe。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bwc">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>04</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bqk">
+      <content>
+        <p>整条链路其实只依赖四个库：Demucs 4.1.0 负责分离，默认用 htdemucs_ft 模型。</p>
+        <p>SwiftF0 0.3.0 负责音高跟踪，它给出的是连续 F0，所以能带出 pitch bend。</p>
+        <p>界面是 PySide6 6.9.3 的原生窗口，不需要浏览器。</p>
+        <p>推理后端各管一段：Demucs 走 PyTorch，SwiftF0 走 onnxruntime，CPU 就够用；音频解码交给 ffmpeg。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJK">
+    <style>
+      <fill id="fJK">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="560" height="22" topLeftX="64" topLeftY="40" type="text" id="bwU">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 04 选型依据</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bwo">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>音准误差 7.1 音分，是 basic-pitch 的 1/3.6</p>
+        </content>
+      </shape>
+      <img id="bwR" src="H66QbXQh1otMxvxH8tPc6RJG6Ie" width="800" height="333" topLeftX="64" topLeftY="112">
+        <crop type="rect" leftOffset="2.822580645161281" rightOffset="2.822580645161338" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="832" height="40" topLeftX="64" topLeftY="450" type="text" id="bwJ">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" lineSpacing="multiple:1.4">
+          <p>图 1 · 6038 帧同口径累积误差分布与关键指标｜测试对象：Ayase《幽霊東京》人声轨 210.7 s，16 kHz / HOP=256</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bwD">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>05</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bwr">
+      <content>
+        <p>这一页只讲一件事：换引擎之前，先用同一段人声、同一套指标把两个引擎量一遍。</p>
+        <p>左图是音分误差的累积分布，越靠左上越好；SwiftF0 的曲线明显更靠左上，中位误差 7.1 音分，basic-pitch 是 25.8 音分。</p>
+        <p>右边的表把细节列全了：正负 50 音分内的比例是 92.9% 对 78.3%，音符 F1 是 0.84 对 0.63。</p>
+        <p>为了避免只用 pYIN 当参照，报告里还加了一个不依赖参照的谐波显著性裁判：在 656 个分歧帧上，SwiftF0 胜 93.8%。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJT">
+    <style>
+      <fill id="fJT">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bwX">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 05 音高轨迹</p>
+        </content>
+      </shape>
+      <shape width="700" height="46" topLeftX="64" topLeftY="64" type="text" id="bwY">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>连续 F0 曲线，把颤音和滑音带进 MIDI</p>
+        </content>
+      </shape>
+      <img id="bwH" src="Gos4bxXMGo3VaVxQ0cuc7f5N6sd" width="560" height="282" topLeftX="64" topLeftY="136">
+        <crop type="rect" leftOffset="9.230769230769226" rightOffset="9.230769230769056" topOffset="0" bottomOffset="-5.684341886080802e-14"/>
+      </img>
+      <shape width="240" height="60" topLeftX="656" topLeftY="130" type="text" id="bwK">
+        <content fontSize="44" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>9.2¢</p>
+        </content>
+      </shape>
+      <shape width="240" height="42" topLeftX="656" topLeftY="188" type="text" id="bwP">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" lineSpacing="multiple:1.4">
+          <p>回放 MIDI 相对 pYIN 的中位误差</p>
+        </content>
+      </shape>
+      <line id="bwF" startX="656" startY="234" endX="896.0020833242911" endY="234">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="240" height="60" topLeftX="656" topLeftY="242" type="text" id="bwB">
+        <content fontSize="44" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>91%</p>
+        </content>
+      </shape>
+      <shape width="240" height="30" topLeftX="656" topLeftY="302" type="text" id="bwd">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>音符落在 ±50¢ 以内</p>
+        </content>
+      </shape>
+      <line id="bws" startX="656" startY="340" endX="896.0020833242911" endY="340">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="240" height="60" topLeftX="656" topLeftY="350" type="text" id="bwj">
+        <content fontSize="44" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>0.75%</p>
+        </content>
+      </shape>
+      <shape width="240" height="30" topLeftX="656" topLeftY="412" type="text" id="bwh">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>八度错误率</p>
+        </content>
+      </shape>
+      <shape width="560" height="24" topLeftX="64" topLeftY="424" type="text" id="bwu">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>图 2 · 逐帧音高：SwiftF0 连续轨迹（蓝） vs basic-pitch 半音台阶（橙）</p>
+        </content>
+      </shape>
+      <shape width="560" height="24" topLeftX="64" topLeftY="452" type="text" id="bwI">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>帧长 16 ms；颤音与滑音写进 pitchwheel，不被量化成整半音。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bwW">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>06</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bwZ">
+      <content>
+        <p>这张图最能说明差别：橙色方块是 basic-pitch 的音符，只能落在整半音的格子上。</p>
+        <p>蓝色是 SwiftF0 的逐帧 F0 轨迹，颤音、滑音、换音的过程都在曲线里。</p>
+        <p>把这条曲线连同音符窗内的偏差写成 pitchwheel 之后，回放的中位误差是 8.5 音分，和原始连续 F0 的 7.9 音分几乎一样。</p>
+        <p>落地到实际 MIDI 回放，中位误差 9.2 音分，91% 的音符在正负 50 音分内，八度错误 0.75%。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJY">
+    <style>
+      <fill id="fJY">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bwn">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 06 架构</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bwS">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>core 不依赖 PySide6，可脱离界面单独测试</p>
+        </content>
+      </shape>
+      <shape width="520" height="132" topLeftX="64" topLeftY="136" presetHandlers="0" type="rect" id="bCM">
+        <fill>
+          <fillColor color="rgba(250, 246, 242, 1)"/>
+        </fill>
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)"/>
+      </shape>
+      <shape width="300" height="24" topLeftX="80" topLeftY="146" type="text" id="bCE">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true" letterSpacing="1">
+          <p>ui/ · 6 个模块</p>
+        </content>
+      </shape>
+      <shape width="480" height="64" topLeftX="80" topLeftY="176" type="text" id="bwf">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)" lineSpacing="multiple:1.6">
+          <p>main_window · queue_panel · batch_worker</p>
+          <p>deps_dialog · theme · widgets</p>
+        </content>
+      </shape>
+      <shape width="480" height="24" topLeftX="104" topLeftY="272" type="text" id="bwm">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>只调用 core.batch.run_batch()，通过回调上报进度 / 日志 / 状态 / 取消</p>
+        </content>
+      </shape>
+      <line id="bwL" startX="88" startY="270" endX="88" endY="302.01562118716424">
+        <border color="rgba(224, 84, 54, 1)"/>
+        <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+      </line>
+      <shape width="520" height="166" topLeftX="64" topLeftY="306" presetHandlers="0" type="rect" id="bCC">
+        <fill>
+          <fillColor color="rgba(247, 247, 248, 1)"/>
+        </fill>
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)"/>
+      </shape>
+      <shape width="300" height="24" topLeftX="80" topLeftY="316" type="text" id="bCb">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true" letterSpacing="1">
+          <p>core/ · 16 个模块</p>
+        </content>
+      </shape>
+      <shape width="490" height="112" topLeftX="80" topLeftY="346" type="text" id="bwz">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)" lineSpacing="multiple:1.6">
+          <p>params · separation · transcription · pipeline</p>
+          <p>pacing · queue · batch · names</p>
+          <p>cancellation · net · mirrors · install_plan</p>
+          <p>installer · weights · environment · settings</p>
+        </content>
+      </shape>
+      <shape width="268" height="24" topLeftX="628" topLeftY="136" type="text" id="bwT">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true" letterSpacing="1">
+          <p>分层约定</p>
+        </content>
+      </shape>
+      <line id="bwO" startX="628" startY="164" endX="896.001865665148" endY="164">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="268" height="26" topLeftX="628" topLeftY="176" type="text" id="bCw">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>换引擎只改一处</p>
+        </content>
+      </shape>
+      <shape width="268" height="64" topLeftX="628" topLeftY="204" type="text" id="bCg">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>换掉 core/transcription.py 的内部实现，签名与事件格式不变，界面不用动。</p>
+        </content>
+      </shape>
+      <shape width="268" height="26" topLeftX="628" topLeftY="290" type="text" id="bwA">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>测试不加载模型</p>
+        </content>
+      </shape>
+      <shape width="268" height="64" topLeftX="628" topLeftY="318" type="text" id="bwk">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>分离与转写换成内存假实现，整台流程都能跑；全套测试一秒内完成。</p>
+        </content>
+      </shape>
+      <shape width="268" height="26" topLeftX="628" topLeftY="404" type="text" id="bCq">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>路径集中决策</p>
+        </content>
+      </shape>
+      <shape width="268" height="50" topLeftX="628" topLeftY="432" type="text" id="bCp">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>paths.py 同时适配开发态 src/ 与安装态 runtime/ 两种布局。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bCt">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>07</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bwy">
+      <content>
+        <p>代码分成两层：ui 只负责画面，core 负责所有业务，core 不 import PySide6，所以可以单独测试。</p>
+        <p>界面只调用 core.batch.run_batch 这一个入口，进度、日志、曲目状态和取消都靠回调上报。</p>
+        <p>好处很直接：换转写引擎只改 transcription.py，签名和事件格式不动，界面一行都不用改。</p>
+        <p>测试时把分离和转写换成内存假实现，整台流程都能跑，全套测试一秒内完成。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJv">
+    <style>
+      <fill id="fJv">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bCK">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 07 队列与批次</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bCs">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>队列是长期对象，批次只是它的一次执行</p>
+        </content>
+      </shape>
+      <shape width="120" height="68" topLeftX="64" topLeftY="180" presetHandlers="4" type="round-rect" id="bCG">
+        <fill>
+          <fillColor color="rgba(255, 255, 255, 1)"/>
+        </fill>
+        <border color="rgba(206, 200, 192, 1)" width="1"/>
+        <content fontSize="18" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>待转换</p>
+        </content>
+      </shape>
+      <shape width="120" height="68" topLeftX="264" topLeftY="180" presetHandlers="4" type="round-rect" id="bCV">
+        <fill>
+          <fillColor color="rgba(255, 255, 255, 1)"/>
+        </fill>
+        <border color="rgba(224, 84, 54, 1)"/>
+        <content fontSize="18" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>转换中</p>
+        </content>
+      </shape>
+      <shape width="120" height="68" topLeftX="464" topLeftY="180" presetHandlers="4" type="round-rect" id="bCh">
+        <fill>
+          <fillColor color="rgba(255, 255, 255, 1)"/>
+        </fill>
+        <border color="rgba(206, 200, 192, 1)" width="1"/>
+        <content fontSize="18" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>完成</p>
+        </content>
+      </shape>
+      <shape width="120" height="68" topLeftX="264" topLeftY="330" presetHandlers="4" type="round-rect" id="bCj">
+        <fill>
+          <fillColor color="rgba(255, 255, 255, 1)"/>
+        </fill>
+        <border color="rgba(206, 200, 192, 1)" width="1"/>
+        <content fontSize="18" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>失败</p>
+        </content>
+      </shape>
+      <line id="bCQ" startX="184" startY="214" endX="264.00624975587846" endY="214">
+        <border color="rgba(90, 96, 104, 1)" width="1.5"/>
+        <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+      </line>
+      <shape width="76" height="20" topLeftX="186" topLeftY="222" type="text" id="bCa">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>开始转换</p>
+        </content>
+      </shape>
+      <line id="bCX" startX="384" startY="214" endX="464.00624975587846" endY="214">
+        <border color="rgba(90, 96, 104, 1)" width="1.5"/>
+        <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+      </line>
+      <shape width="60" height="20" topLeftX="398" topLeftY="222" type="text" id="bCI">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>成功</p>
+        </content>
+      </shape>
+      <line id="bCx" startX="324.00000000000006" startY="248" endX="324.00000000000006" endY="330.0060973342836">
+        <border color="rgba(90, 96, 104, 1)" width="1.5"/>
+        <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+      </line>
+      <shape width="60" height="20" topLeftX="334" topLeftY="280" type="text" id="bCo">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>出错</p>
+        </content>
+      </shape>
+      <line id="bCP" startX="264" startY="364" endX="123.9964286169814" endY="364">
+        <border color="rgba(160, 164, 170, 1)" dashArray="dash" width="1.5"/>
+      </line>
+      <line id="bCN" startX="124" startY="364" endX="123.99999999999999" endY="247.99568973525163">
+        <border color="rgba(160, 164, 170, 1)" dashArray="dash" width="1.5"/>
+        <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+      </line>
+      <shape width="100" height="20" topLeftX="150" topLeftY="344" type="text" id="bCU">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>重试 / 取消</p>
+        </content>
+      </shape>
+      <shape width="500" height="24" topLeftX="64" topLeftY="416" type="text" id="bCd">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>取消后曲目退回「待转换」，不算失败，也不弹错误框。</p>
+        </content>
+      </shape>
+      <shape width="500" height="24" topLeftX="64" topLeftY="442" type="text" id="bCi">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>参数与输出目录一批共用，跑批期间锁住。</p>
+        </content>
+      </shape>
+      <shape width="300" height="24" topLeftX="568" topLeftY="136" type="text" id="bCJ">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true" letterSpacing="1">
+          <p>跑批时会发生什么</p>
+        </content>
+      </shape>
+      <line id="bCr" startX="568" startY="164" endX="896.0015243867016" endY="164">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="328" height="24" topLeftX="568" topLeftY="178" type="text" id="bCu">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>跑批中还能加歌</p>
+        </content>
+      </shape>
+      <shape width="328" height="44" topLeftX="568" topLeftY="204" type="text" id="bCc">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>新歌排到队尾，等下一批才跑。</p>
+        </content>
+      </shape>
+      <shape width="328" height="24" topLeftX="568" topLeftY="258" type="text" id="bCR">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>失败不中断整批</p>
+        </content>
+      </shape>
+      <shape width="328" height="44" topLeftX="568" topLeftY="284" type="text" id="bCD">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>重试只重跑转写，复用已分离的 wav。</p>
+        </content>
+      </shape>
+      <shape width="328" height="24" topLeftX="568" topLeftY="338" type="text" id="bCY">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>关窗不影响进度</p>
+        </content>
+      </shape>
+      <shape width="328" height="44" topLeftX="568" topLeftY="364" type="text" id="bCe">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>下次打开，队列、顺序与每首状态都还在。</p>
+        </content>
+      </shape>
+      <shape width="328" height="24" topLeftX="568" topLeftY="418" type="text" id="bCl">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>进度只报已用时间</p>
+        </content>
+      </shape>
+      <shape width="328" height="44" topLeftX="568" topLeftY="444" type="text" id="bCZ">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>「第 3/8 首 · 分离中 · 已用 1:05」，不猜剩余时间。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bCF">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>08</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bCv">
+      <content>
+        <p>队列和批次是两个东西：队列长期存在，批次只是点一次「开始转换」的那次执行。</p>
+        <p>跑批的时候还能继续加歌，新歌排到队尾，等下一批才处理；某首失败也不会让整批停下来。</p>
+        <p>重试会回到它自己的批次目录，上次已经分离出人声轨的就只重跑转写，这是最省时间的一步。</p>
+        <p>进度条里印百分比，下面一行写着第几首、在分离还是转写、已经用了多久，不猜剩余时间。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJG">
+    <style>
+      <fill id="fJG">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bpU">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 08 参数</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bpI">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>11 个参数，滑块与输入框双向联动</p>
+        </content>
+      </shape>
+      <shape width="200" height="24" topLeftX="64" topLeftY="130" type="text" id="bpp">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1">
+          <p>参数</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="130" type="text" id="bpo">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1">
+          <p>范围</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="130" type="text" id="bpj">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1">
+          <p>默认</p>
+        </content>
+      </shape>
+      <line id="bpg" startX="64" startY="160" endX="560.0010080634917" endY="160">
+        <border color="rgba(224, 84, 54, 1)"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="166" type="text" id="bpK">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>onset_threshold</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="166" type="text" id="bMm">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0.3 – 0.9</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="166" type="text" id="bpQ">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0.5</p>
+        </content>
+      </shape>
+      <line id="bpZ" startX="64" startY="190" endX="560.0010080634917" endY="190">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="192" type="text" id="bpf">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>frame_threshold</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="192" type="text" id="bMn">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0.05 – 0.95</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="192" type="text" id="bpG">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0.3</p>
+        </content>
+      </shape>
+      <line id="bpD" startX="64" startY="216" endX="560.0010080634917" endY="216">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="218" type="text" id="bpy">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>min_note_length_ms</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="218" type="text" id="bpt">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>10 – 400 ms</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="218" type="text" id="bpr">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>50</p>
+        </content>
+      </shape>
+      <line id="bpW" startX="64" startY="242" endX="560.0010080634917" endY="242">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="244" type="text" id="bMT">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>f0_min</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="244" type="text" id="bpe">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>40 – 400 Hz</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="244" type="text" id="bpd">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>70</p>
+        </content>
+      </shape>
+      <line id="bpz" startX="64" startY="268" endX="560.0010080634917" endY="268">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="270" type="text" id="bML">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>f0_max</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="270" type="text" id="bpc">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>200 – 2000 Hz</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="270" type="text" id="bpP">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>900</p>
+        </content>
+      </shape>
+      <line id="bpm" startX="64" startY="294" endX="560.0010080634917" endY="294">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="296" type="text" id="bMS">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>pitch_hold_ms</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="296" type="text" id="bpi">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0 – 200</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="296" type="text" id="bpX">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0</p>
+        </content>
+      </shape>
+      <line id="bpn" startX="64" startY="320" endX="560.0010080634917" endY="320">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="322" type="text" id="bpL">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>velocity_floor</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="322" type="text" id="bMk">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0 – 0.6</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="322" type="text" id="bpN">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0</p>
+        </content>
+      </shape>
+      <line id="bph" startX="64" startY="346" endX="560.0010080634917" endY="346">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="348" type="text" id="bpA">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>bend_range</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="348" type="text" id="bpS">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0 – 24 半音</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="348" type="text" id="bMO">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>2</p>
+        </content>
+      </shape>
+      <line id="bpx" startX="64" startY="372" endX="560.0010080634917" endY="372">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="374" type="text" id="bpa">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>tempo</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="374" type="text" id="bpT">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>40 – 240 BPM</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="374" type="text" id="bpk">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>120</p>
+        </content>
+      </shape>
+      <line id="bpC" startX="64" startY="398" endX="560.0010080634917" endY="398">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="400" type="text" id="bpV">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>quantize</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="400" type="text" id="bps">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>off · 1/4 – 1/32</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="400" type="text" id="bpO">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>off</p>
+        </content>
+      </shape>
+      <line id="bpM" startX="64" startY="424" endX="560.0010080634917" endY="424">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="206" height="24" topLeftX="64" topLeftY="426" type="text" id="bpv">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)">
+          <p>transpose</p>
+        </content>
+      </shape>
+      <shape width="160" height="24" topLeftX="276" topLeftY="426" type="text" id="bpY">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>-24 – 24 半音</p>
+        </content>
+      </shape>
+      <shape width="108" height="24" topLeftX="452" topLeftY="426" type="text" id="bpF">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>0</p>
+        </content>
+      </shape>
+      <line id="bpq" startX="64" startY="450" endX="560.0010080634917" endY="450">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="496" height="22" topLeftX="64" topLeftY="462" type="text" id="bpl">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>全部参数由 core/params.py 的注册表定义，范围外的输入会自动夹到边界并标红。</p>
+        </content>
+      </shape>
+      <shape width="312" height="24" topLeftX="584" topLeftY="130" type="text" id="bpu">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true" letterSpacing="1">
+          <p>自定义参数</p>
+        </content>
+      </shape>
+      <shape width="312" height="150" topLeftX="584" topLeftY="158" presetHandlers="0" type="rect" id="bpw">
+        <fill>
+          <fillColor color="rgba(250, 246, 242, 1)"/>
+        </fill>
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)"/>
+      </shape>
+      <shape width="284" height="128" topLeftX="600" topLeftY="170" type="text" id="bpR">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(60, 64, 70, 1)" lineSpacing="multiple:1.6">
+          <p>onset_threshold=0.45</p>
+          <p>min_note_length_ms=60</p>
+          <p>quantize=1/16 transpose=-2</p>
+          <p>--f0_min 55, --f0_max 1200</p>
+          <p>tempo: 96</p>
+        </content>
+      </shape>
+      <shape width="312" height="70" topLeftX="584" topLeftY="322" type="text" id="bpB">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>空格、逗号、分号、换行都能分隔；输入时实时解析，写错的键名单独提示。</p>
+        </content>
+      </shape>
+      <shape width="312" height="22" topLeftX="584" topLeftY="404" type="text" id="bpb">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1">
+          <p>参数优先级</p>
+        </content>
+      </shape>
+      <shape width="312" height="26" topLeftX="584" topLeftY="428" type="text" id="bpJ">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>默认值 &lt; 滑动条 &lt; 自定义文本</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bpH">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>09</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bpE">
+      <content>
+        <p>转写参数一共 11 个，从音符切分灵敏度、置信度阈值，到音域、力度、弯音范围、拍速和量化。</p>
+        <p>每个参数都是滑动条加输入框，两边实时联动；超出范围会被夹到边界并标红。</p>
+        <p>右侧的自定义参数页可以一次写多个键值，空格、逗号、分号和换行都能分隔，写完实时解析。</p>
+        <p>优先级是默认值低于滑动条，滑动条低于自定义文本，所以批量覆写参数只要一行。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJV">
+    <style>
+      <fill id="fJV">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bCH">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 09 产物</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bCy">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>一批一个新目录，同名歌曲也不会互相覆盖</p>
+        </content>
+      </shape>
+      <shape width="460" height="300" topLeftX="64" topLeftY="136" presetHandlers="0" type="rect" id="bCn">
+        <fill>
+          <fillColor color="rgba(250, 246, 242, 1)"/>
+        </fill>
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)"/>
+      </shape>
+      <shape width="420" height="240" topLeftX="88" topLeftY="152" type="text" id="bCL">
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(40, 44, 50, 1)" lineSpacing="multiple:2">
+          <p>out/</p>
+          <p>├── 20251020-214530/</p>
+          <p>│　　├── 歌名_vocals.wav</p>
+          <p>│　　├── 歌名_vocals.mid</p>
+          <p>│　　└── 歌名_vocals_notes.csv</p>
+          <p>└── 20251021-091502/</p>
+          <p>　　└── …</p>
+        </content>
+      </shape>
+      <shape width="336" height="24" topLeftX="560" topLeftY="136" type="text" id="bCB">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true" letterSpacing="1">
+          <p>目录规则</p>
+        </content>
+      </shape>
+      <line id="bCf" startX="560" startY="164" endX="896.0014880919429" endY="164">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="336" height="24" topLeftX="560" topLeftY="176" type="text" id="bCm">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>每批一个新目录</p>
+        </content>
+      </shape>
+      <shape width="336" height="60" topLeftX="560" topLeftY="202" type="text" id="bCz">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>哪怕只有一首歌，也会单独建时间戳子目录，两批的同名歌曲不会读到对方的人声轨。</p>
+        </content>
+      </shape>
+      <shape width="336" height="24" topLeftX="560" topLeftY="272" type="text" id="bCT">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>同名自动编号</p>
+        </content>
+      </shape>
+      <shape width="336" height="60" topLeftX="560" topLeftY="298" type="text" id="bCO">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>同一批里出现两首同名歌曲，后一首的产物主名变成 song-2，两份都完整保留。</p>
+        </content>
+      </shape>
+      <shape width="336" height="24" topLeftX="560" topLeftY="368" type="text" id="bMq">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>人声 wav 会被复用</p>
+        </content>
+      </shape>
+      <shape width="336" height="60" topLeftX="560" topLeftY="394" type="text" id="bCW">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>同名 wav 已存在时直接复用；换参数要重算，勾选覆盖或先删掉对应的 wav。</p>
+        </content>
+      </shape>
+      <shape width="832" height="40" topLeftX="64" topLeftY="452" type="text" id="bCA">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" lineSpacing="multiple:1.4">
+          <p>从 2.x 升级：旧产物平铺在 out/ 下，不会自动迁移，也不会被删除；需要旧文件就自己挪走。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bCk">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>10</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bCS">
+      <content>
+        <p>输出目录的规则很简单：每点一次「开始转换」就开一个新的时间戳目录，哪怕这一批只有一首歌。</p>
+        <p>这样两批里的同名歌曲永远不会读到对方的人声轨，也不会互相覆盖产物。</p>
+        <p>同一批里如果真有两首同名歌曲，后一首的主名会自动加序号，变成 song-2。</p>
+        <p>同名 wav 已存在时会被复用；要换参数重算，就在界面上勾选覆盖。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJj">
+    <style>
+      <fill id="fJj">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bMd">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 10 安装</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bMs">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>安装包 10.8 MB：依赖按网络与显卡决定</p>
+        </content>
+      </shape>
+      <shape width="320" height="54" topLeftX="64" topLeftY="136" type="text" id="bMH">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>10.8 MB</p>
+        </content>
+      </shape>
+      <shape width="320" height="40" topLeftX="64" topLeftY="192" type="text" id="bMy">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" lineSpacing="multiple:1.4">
+          <p>安装包压缩后，双击即装</p>
+        </content>
+      </shape>
+      <shape width="320" height="54" topLeftX="64" topLeftY="242" type="text" id="bMR">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>21.75 MB</p>
+        </content>
+      </shape>
+      <shape width="320" height="70" topLeftX="64" topLeftY="298" type="text" id="bMr">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" lineSpacing="multiple:1.4">
+          <p>payload 合计：Python 3.12 运行时 21.5 MB、应用 0.22 MB、启动器 52 KB、文档 28 KB</p>
+        </content>
+      </shape>
+      <shape width="320" height="54" topLeftX="64" topLeftY="376" type="text" id="bMh">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>401 MB</p>
+        </content>
+      </shape>
+      <shape width="320" height="26" topLeftX="64" topLeftY="432" type="text" id="bMu">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>分离模型权重，按需下载</p>
+        </content>
+      </shape>
+      <shape width="476" height="24" topLeftX="420" topLeftY="136" type="text" id="bMB">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true" letterSpacing="1">
+          <p>安装时的四步</p>
+        </content>
+      </shape>
+      <line id="bMf" startX="420" startY="164" endX="896.0010504190091" endY="164">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="40" height="24" topLeftX="420" topLeftY="176" type="text" id="bMo">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>01</p>
+        </content>
+      </shape>
+      <shape width="434" height="24" topLeftX="462" topLeftY="176" type="text" id="bMD">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>实测镜像速度</p>
+        </content>
+      </shape>
+      <shape width="434" height="40" topLeftX="462" topLeftY="202" type="text" id="bMX">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>不是只 ping 延迟，而是实测真实下载速度，排出快慢顺序。</p>
+        </content>
+      </shape>
+      <shape width="40" height="24" topLeftX="420" topLeftY="246" type="text" id="bMY">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>02</p>
+        </content>
+      </shape>
+      <shape width="434" height="24" topLeftX="462" topLeftY="246" type="text" id="bMj">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>从最快的镜像装</p>
+        </content>
+      </shape>
+      <shape width="434" height="40" topLeftX="462" topLeftY="272" type="text" id="bMz">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>失败自动换下一个镜像，一共尝试前 3 名。</p>
+        </content>
+      </shape>
+      <shape width="40" height="24" topLeftX="420" topLeftY="316" type="text" id="bMU">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>03</p>
+        </content>
+      </shape>
+      <shape width="434" height="24" topLeftX="462" topLeftY="316" type="text" id="bMZ">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>按显卡选 torch</p>
+        </content>
+      </shape>
+      <shape width="434" height="40" topLeftX="462" topLeftY="342" type="text" id="bMP">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>有 NVIDIA 显卡就装 CUDA 版（约 2.7 GB），否则装 CPU 版（约 105 MB）。</p>
+        </content>
+      </shape>
+      <shape width="40" height="24" topLeftX="420" topLeftY="386" type="text" id="bMF">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>04</p>
+        </content>
+      </shape>
+      <shape width="434" height="24" topLeftX="462" topLeftY="386" type="text" id="bMI">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>导入自检</p>
+        </content>
+      </shape>
+      <shape width="434" height="40" topLeftX="462" topLeftY="412" type="text" id="bMW">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>全部装完自检一次，通过后写标记文件，之后启动不再检查。</p>
+        </content>
+      </shape>
+      <shape width="476" height="26" topLeftX="420" topLeftY="458" type="text" id="bMA">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>程序内不会自己开始下载：缺依赖时由你选在线安装或离线包目录。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bMJ">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>11</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bMK">
+      <content>
+        <p>安装包只有 10.8 MB，因为它不打包 torch、demucs、PySide6，只装程序本体和 Python 运行时。</p>
+        <p>依赖在安装时处理：先实测国内镜像的真实下载速度，从最快的开始装，失败自动换下一个，最多试前 3 名。</p>
+        <p>然后看显卡：有 NVIDIA 就装 CUDA 版 torch，大约 2.7 GB；没有就装 CPU 版，大约 105 MB。</p>
+        <p>程序内不会偷偷下载，缺依赖时会弹出对话框，由你选择在线安装还是用离线包目录。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJt">
+    <style>
+      <fill id="fJt">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bMe">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 11 效果预期</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bMx">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>人声转谱没有唯一答案，上限约 70–80%</p>
+        </content>
+      </shape>
+      <shape width="180" height="54" topLeftX="64" topLeftY="136" type="text" id="bMl">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>9.2¢</p>
+        </content>
+      </shape>
+      <shape width="180" height="56" topLeftX="64" topLeftY="194" type="text" id="bMw">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>回放 MIDI 对 pYIN 的中位误差</p>
+        </content>
+      </shape>
+      <shape width="180" height="54" topLeftX="282" topLeftY="136" type="text" id="bMt">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>91%</p>
+        </content>
+      </shape>
+      <shape width="180" height="56" topLeftX="282" topLeftY="194" type="text" id="bMN">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>音符落在 ±50¢ 以内</p>
+        </content>
+      </shape>
+      <shape width="180" height="54" topLeftX="500" topLeftY="136" type="text" id="bMv">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>0.75%</p>
+        </content>
+      </shape>
+      <shape width="180" height="56" topLeftX="500" topLeftY="194" type="text" id="bMp">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>八度错误率</p>
+        </content>
+      </shape>
+      <shape width="178" height="54" topLeftX="718" topLeftY="136" type="text" id="bMG">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>0.64</p>
+        </content>
+      </shape>
+      <shape width="178" height="56" topLeftX="718" topLeftY="194" type="text" id="bMi">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>两位乐手独立标注的一致性 F-measure</p>
+        </content>
+      </shape>
+      <line id="bMV" startX="64" startY="268" endX="896.0006009613214" endY="268">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="380" height="24" topLeftX="64" topLeftY="286" type="text" id="bME">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true" letterSpacing="1">
+          <p>实测口径</p>
+        </content>
+      </shape>
+      <shape width="380" height="72" topLeftX="64" topLeftY="312" type="text" id="bMM">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(40, 44, 50, 1)">
+          <p>210 秒日文歌曲人声轨：回放 MIDI 对 pYIN 参照的中位误差 9.2¢，八度错误 0.75%。</p>
+        </content>
+      </shape>
+      <shape width="376" height="24" topLeftX="520" topLeftY="286" type="text" id="bMb">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true" letterSpacing="1">
+          <p>上限从哪来</p>
+        </content>
+      </shape>
+      <shape width="376" height="72" topLeftX="520" topLeftY="312" type="text" id="bMQ">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(40, 44, 50, 1)">
+          <p>Spotify vocadito 实验里，两位专业乐手独立标注同一段人声，一致性也只有 0.64。</p>
+        </content>
+      </shape>
+      <shape width="832" height="64" topLeftX="64" topLeftY="400" presetHandlers="0" type="rect" id="bMc">
+        <fill>
+          <fillColor color="rgba(250, 246, 242, 1)"/>
+        </fill>
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)"/>
+      </shape>
+      <shape width="792" height="36" topLeftX="84" topLeftY="414" type="text" id="bMa">
+        <content fontSize="15" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" lineSpacing="multiple:1.4">
+          <p>默认不做时间量化，保留演唱的真实节奏；要对齐网格时，把量化精度设为 1/16，并填入歌曲真实 BPM。</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bMC">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>12</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bMg">
+      <content>
+        <p>先说实测结果：210 秒的日文歌曲人声轨，回放 MIDI 相对 pYIN 的中位误差 9.2 音分，91% 的音符在正负 50 音分内，八度错误 0.75%。</p>
+        <p>但也要说清楚天花板：人声转谱本身没有唯一正确答案，两位专业乐手标注同一段人声的一致性也只有 0.64，所以这类工具的准确率上限大约 70 到 80%。</p>
+        <p>默认不做时间量化，保留演唱的真实节奏；要和网格对齐，就把量化精度设成 1/16，并填入歌曲真实的 BPM。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pJm">
+    <style>
+      <fill id="fJm">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="520" height="22" topLeftX="64" topLeftY="40" type="text" id="bgx">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" letterSpacing="1.5">
+          <p>VOCAL2MIDI / 12 开始使用</p>
+        </content>
+      </shape>
+      <shape width="832" height="46" topLeftX="64" topLeftY="64" type="text" id="bgw">
+        <content textType="title" fontSize="32" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>下载、拖歌、点开始转换</p>
+        </content>
+      </shape>
+      <shape width="220" height="54" topLeftX="64" topLeftY="152" type="text" id="bgp">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>01</p>
+        </content>
+      </shape>
+      <shape width="250" height="28" topLeftX="64" topLeftY="212" type="text" id="bgg">
+        <content fontSize="18" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>下载安装包</p>
+        </content>
+      </shape>
+      <shape width="250" height="70" topLeftX="64" topLeftY="244" type="text" id="bge">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>从 GitHub Releases 取最新的 setup.exe，双击安装，无需预装 Python 与 ffmpeg。</p>
+        </content>
+      </shape>
+      <shape width="220" height="54" topLeftX="344" topLeftY="152" type="text" id="bgN">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>02</p>
+        </content>
+      </shape>
+      <shape width="250" height="28" topLeftX="344" topLeftY="212" type="text" id="bgv">
+        <content fontSize="18" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>把歌拖进来</p>
+        </content>
+      </shape>
+      <shape width="250" height="70" topLeftX="344" topLeftY="244" type="text" id="bgq">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>mp3、wav、flac 都可以，一次拖多首也行，它们按顺序排进队列。</p>
+        </content>
+      </shape>
+      <shape width="220" height="54" topLeftX="624" topLeftY="152" type="text" id="bgE">
+        <content fontSize="40" fontFamily="思源黑体" color="rgba(224, 84, 54, 1)" bold="true">
+          <p>03</p>
+        </content>
+      </shape>
+      <shape width="250" height="28" topLeftX="624" topLeftY="212" type="text" id="bgt">
+        <content fontSize="18" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" bold="true">
+          <p>开始转换</p>
+        </content>
+      </shape>
+      <shape width="250" height="70" topLeftX="624" topLeftY="244" type="text" id="bgi">
+        <content fontSize="14" fontFamily="思源黑体" color="rgba(90, 96, 104, 1)">
+          <p>整批按队列顺序跑完，产物落在 out/ 下的时间戳目录里，可直接拖进 DAW。</p>
+        </content>
+      </shape>
+      <shape width="832" height="78" topLeftX="64" topLeftY="360" presetHandlers="0" type="rect" id="bgM">
+        <fill>
+          <fillColor color="rgba(250, 246, 242, 1)"/>
+        </fill>
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)"/>
+      </shape>
+      <shape width="792" height="40" topLeftX="84" topLeftY="380" type="text" id="bgb">
+        <content fontSize="19" fontFamily="思源黑体" color="rgba(20, 22, 26, 1)" lineSpacing="multiple:1.4">
+          <p>人声转谱没有唯一答案，但每一步都看得见、调得动。</p>
+        </content>
+      </shape>
+      <line id="bgG" startX="64" startY="462" endX="896.0006009613214" endY="462">
+        <border color="rgba(228, 224, 218, 1)" width="1"/>
+      </line>
+      <shape width="600" height="24" topLeftX="64" topLeftY="472" type="text" id="bgc">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)">
+          <p>github.com/zarakane1337-arch/vocal2midi　·　MIT License</p>
+        </content>
+      </shape>
+      <shape width="56" height="22" topLeftX="840" topLeftY="494" type="text" id="bgC">
+        <content textType="caption" fontSize="13" fontFamily="思源黑体" color="rgba(108, 113, 120, 1)" textAlign="right">
+          <p>13</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bgQ">
+      <content>
+        <p>用起来只有三步：从 GitHub Releases 下载安装包，双击安装；把歌拖进窗口，可以一次多首；点「开始转换」。</p>
+        <p>输入支持 mp3、wav、flac，已经是干声的还能跳过分离。</p>
+        <p>跑完的产物在 out 的时间戳目录下，mid 可以直接拖进 DAW，CSV 可以用来核对音符。</p>
+        <p>代码按 MIT 许可发布，仓库和安装包都在 GitHub 上。</p>
+      </content>
+    </note>
+  </slide>
+</presentation>

@@ -1,0 +1,105 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="520" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 12 开始使用</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <p>下载、拖歌、点开始转换</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="152" width="220" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(224,84,54)">
+        <p>01</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="212" width="250" height="28">
+      <content textType="body" fontSize="18" bold="true" color="rgb(20,22,26)">
+        <p>下载安装包</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="244" width="250" height="70">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <p>从 GitHub Releases 取最新的 setup.exe，双击安装，无需预装 Python 与 ffmpeg。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="344" topLeftY="152" width="220" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(224,84,54)">
+        <p>02</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="344" topLeftY="212" width="250" height="28">
+      <content textType="body" fontSize="18" bold="true" color="rgb(20,22,26)">
+        <p>把歌拖进来</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="344" topLeftY="244" width="250" height="70">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [2] -->
+        <p>mp3、wav、flac 都可以，一次拖多首也行，它们按顺序排进队列。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="624" topLeftY="152" width="220" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(224,84,54)">
+        <p>03</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="624" topLeftY="212" width="250" height="28">
+      <content textType="body" fontSize="18" bold="true" color="rgb(20,22,26)">
+        <p>开始转换</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="624" topLeftY="244" width="250" height="70">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [28] -->
+        <p>整批按队列顺序跑完，产物落在 out/ 下的时间戳目录里，可直接拖进 DAW。</p>
+      </content>
+    </shape>
+
+    <shape type="rect" topLeftX="64" topLeftY="360" width="832" height="78">
+      <fill>
+        <fillColor color="rgb(250,246,242)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="84" topLeftY="380" width="792" height="40">
+      <content textType="body" fontSize="19" color="rgb(20,22,26)" lineSpacing="multiple:1.4">
+        <p>人声转谱没有唯一答案，但每一步都看得见、调得动。</p>
+      </content>
+    </shape>
+
+    <line startX="64" startY="462" endX="896" endY="462">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+    <shape type="text" topLeftX="64" topLeftY="472" width="600" height="24">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)">
+        <!-- citation: [38] -->
+        <p>github.com/zarakane1337-arch/vocal2midi　·　MIT License</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>13</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>用起来只有三步：从 GitHub Releases 下载安装包，双击安装；把歌拖进窗口，可以一次多首；点「开始转换」。</p>
+      <!-- citation: [2] -->
+      <p>输入支持 mp3、wav、flac，已经是干声的还能跳过分离。</p>
+      <!-- citation: [28] -->
+      <p>跑完的产物在 out 的时间戳目录下，mid 可以直接拖进 DAW，CSV 可以用来核对音符。</p>
+      <p>代码按 MIT 许可发布，仓库和安装包都在 GitHub 上。</p>
+    </content>
+  </note>
+</slide>

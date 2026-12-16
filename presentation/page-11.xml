@@ -1,0 +1,160 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="520" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 10 安装</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <p>安装包 10.8 MB：依赖按网络与显卡决定</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="136" width="320" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(224,84,54)">
+        <!-- citation: [30] -->
+        <p>10.8 MB</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="192" width="320" height="40">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" lineSpacing="multiple:1.4">
+        <!-- citation: [30] -->
+        <p>安装包压缩后，双击即装</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="242" width="320" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(20,22,26)">
+        <!-- citation: [30] -->
+        <p>21.75 MB</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="298" width="320" height="70">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" lineSpacing="multiple:1.4">
+        <!-- citation: [30] -->
+        <p>payload 合计：Python 3.12 运行时 21.5 MB、应用 0.22 MB、启动器 52 KB、文档 28 KB</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="376" width="320" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(20,22,26)">
+        <!-- citation: [29] -->
+        <p>401 MB</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="432" width="320" height="26">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)">
+        <!-- citation: [29] -->
+        <p>分离模型权重，按需下载</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="420" topLeftY="136" width="476" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(20,22,26)" letterSpacing="1">
+        <p>安装时的四步</p>
+      </content>
+    </shape>
+    <line startX="420" startY="164" endX="896" endY="164">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="420" topLeftY="176" width="40" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(224,84,54)">
+        <p>01</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="462" topLeftY="176" width="434" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>实测镜像速度</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="462" topLeftY="202" width="434" height="40">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [31] -->
+        <p>不是只 ping 延迟，而是实测真实下载速度，排出快慢顺序。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="420" topLeftY="246" width="40" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(224,84,54)">
+        <p>02</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="462" topLeftY="246" width="434" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>从最快的镜像装</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="462" topLeftY="272" width="434" height="40">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [31] -->
+        <p>失败自动换下一个镜像，一共尝试前 3 名。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="420" topLeftY="316" width="40" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(224,84,54)">
+        <p>03</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="462" topLeftY="316" width="434" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>按显卡选 torch</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="462" topLeftY="342" width="434" height="40">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [31] -->
+        <p>有 NVIDIA 显卡就装 CUDA 版（约 2.7 GB），否则装 CPU 版（约 105 MB）。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="420" topLeftY="386" width="40" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(224,84,54)">
+        <p>04</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="462" topLeftY="386" width="434" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>导入自检</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="462" topLeftY="412" width="434" height="40">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [31] -->
+        <p>全部装完自检一次，通过后写标记文件，之后启动不再检查。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="420" topLeftY="458" width="476" height="26">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)">
+        <!-- citation: [32] -->
+        <p>程序内不会自己开始下载：缺依赖时由你选在线安装或离线包目录。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>11</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [30] -->
+      <p>安装包只有 10.8 MB，因为它不打包 torch、demucs、PySide6，只装程序本体和 Python 运行时。</p>
+      <!-- citation: [31] -->
+      <p>依赖在安装时处理：先实测国内镜像的真实下载速度，从最快的开始装，失败自动换下一个，最多试前 3 名。</p>
+      <!-- citation: [31] -->
+      <p>然后看显卡：有 NVIDIA 就装 CUDA 版 torch，大约 2.7 GB；没有就装 CPU 版，大约 105 MB。</p>
+      <!-- citation: [32] -->
+      <p>程序内不会偷偷下载，缺依赖时会弹出对话框，由你选择在线安装还是用离线包目录。</p>
+    </content>
+  </note>
+</slide>

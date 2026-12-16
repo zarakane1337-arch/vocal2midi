@@ -1,0 +1,127 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="520" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 11 效果预期</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <p>人声转谱没有唯一答案，上限约 70–80%</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="136" width="180" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(224,84,54)">
+        <!-- citation: [34] -->
+        <p>9.2¢</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="194" width="180" height="56">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" lineSpacing="multiple:1.5">
+        <!-- citation: [34] -->
+        <p>回放 MIDI 对 pYIN 的中位误差</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="282" topLeftY="136" width="180" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(224,84,54)">
+        <!-- citation: [34] -->
+        <p>91%</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="282" topLeftY="194" width="180" height="56">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" lineSpacing="multiple:1.5">
+        <!-- citation: [34] -->
+        <p>音符落在 ±50¢ 以内</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="500" topLeftY="136" width="180" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(224,84,54)">
+        <!-- citation: [34] -->
+        <p>0.75%</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="500" topLeftY="194" width="180" height="56">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" lineSpacing="multiple:1.5">
+        <!-- citation: [34] -->
+        <p>八度错误率</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="718" topLeftY="136" width="178" height="54">
+      <content textType="body" fontSize="40" bold="true" color="rgb(20,22,26)">
+        <!-- citation: [35] -->
+        <p>0.64</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="718" topLeftY="194" width="178" height="56">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" lineSpacing="multiple:1.5">
+        <!-- citation: [35] -->
+        <p>两位乐手独立标注的一致性 F-measure</p>
+      </content>
+    </shape>
+
+    <line startX="64" startY="268" endX="896" endY="268">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="64" topLeftY="286" width="380" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(224,84,54)" letterSpacing="1">
+        <p>实测口径</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="312" width="380" height="72">
+      <content textType="body" fontSize="15" color="rgb(40,44,50)" lineSpacing="multiple:1.5">
+        <!-- citation: [34] -->
+        <p>210 秒日文歌曲人声轨：回放 MIDI 对 pYIN 参照的中位误差 9.2¢，八度错误 0.75%。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="520" topLeftY="286" width="376" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(20,22,26)" letterSpacing="1">
+        <p>上限从哪来</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="520" topLeftY="312" width="376" height="72">
+      <content textType="body" fontSize="15" color="rgb(40,44,50)" lineSpacing="multiple:1.5">
+        <!-- citation: [35] -->
+        <p>Spotify vocadito 实验里，两位专业乐手独立标注同一段人声，一致性也只有 0.64。</p>
+      </content>
+    </shape>
+
+    <shape type="rect" topLeftX="64" topLeftY="400" width="832" height="64">
+      <fill>
+        <fillColor color="rgb(250,246,242)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="84" topLeftY="414" width="792" height="36">
+      <content textType="body" fontSize="15" color="rgb(20,22,26)" lineSpacing="multiple:1.4">
+        <!-- citation: [36] -->
+        <p>默认不做时间量化，保留演唱的真实节奏；要对齐网格时，把量化精度设为 1/16，并填入歌曲真实 BPM。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>12</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [34] -->
+      <p>先说实测结果：210 秒的日文歌曲人声轨，回放 MIDI 相对 pYIN 的中位误差 9.2 音分，91% 的音符在正负 50 音分内，八度错误 0.75%。</p>
+      <!-- citation: [35] -->
+      <p>但也要说清楚天花板：人声转谱本身没有唯一正确答案，两位专业乐手标注同一段人声的一致性也只有 0.64，所以这类工具的准确率上限大约 70 到 80%。</p>
+      <!-- citation: [36] -->
+      <p>默认不做时间量化，保留演唱的真实节奏；要和网格对齐，就把量化精度设成 1/16，并填入歌曲真实的 BPM。</p>
+    </content>
+  </note>
+</slide>

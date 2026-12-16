@@ -1,0 +1,105 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="520" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 09 产物</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <p>一批一个新目录，同名歌曲也不会互相覆盖</p>
+      </content>
+    </shape>
+
+    <shape type="rect" topLeftX="64" topLeftY="136" width="460" height="300">
+      <fill>
+        <fillColor color="rgb(250,246,242)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="88" topLeftY="152" width="420" height="240">
+      <content textType="body" fontSize="16" color="rgb(40,44,50)" lineSpacing="multiple:2">
+        <!-- citation: [28] -->
+        <p>out/</p>
+        <p>├── 20251020-214530/</p>
+        <p>│　　├── 歌名_vocals.wav</p>
+        <p>│　　├── 歌名_vocals.mid</p>
+        <p>│　　└── 歌名_vocals_notes.csv</p>
+        <p>└── 20251021-091502/</p>
+        <p>　　└── …</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="560" topLeftY="136" width="336" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(20,22,26)" letterSpacing="1">
+        <p>目录规则</p>
+      </content>
+    </shape>
+    <line startX="560" startY="164" endX="896" endY="164">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="560" topLeftY="176" width="336" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>每批一个新目录</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="560" topLeftY="202" width="336" height="60">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [28] -->
+        <p>哪怕只有一首歌，也会单独建时间戳子目录，两批的同名歌曲不会读到对方的人声轨。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="560" topLeftY="272" width="336" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>同名自动编号</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="560" topLeftY="298" width="336" height="60">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [28] -->
+        <p>同一批里出现两首同名歌曲，后一首的产物主名变成 song-2，两份都完整保留。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="560" topLeftY="368" width="336" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>人声 wav 会被复用</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="560" topLeftY="394" width="336" height="60">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [28] -->
+        <p>同名 wav 已存在时直接复用；换参数要重算，勾选覆盖或先删掉对应的 wav。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="452" width="832" height="40">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" lineSpacing="multiple:1.4">
+        <!-- citation: [28] -->
+        <p>从 2.x 升级：旧产物平铺在 out/ 下，不会自动迁移，也不会被删除；需要旧文件就自己挪走。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>10</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [28] -->
+      <p>输出目录的规则很简单：每点一次「开始转换」就开一个新的时间戳目录，哪怕这一批只有一首歌。</p>
+      <p>这样两批里的同名歌曲永远不会读到对方的人声轨，也不会互相覆盖产物。</p>
+      <!-- citation: [28] -->
+      <p>同一批里如果真有两首同名歌曲，后一首的主名会自动加序号，变成 song-2。</p>
+      <p>同名 wav 已存在时会被复用；要换参数重算，就在界面上勾选覆盖。</p>
+    </content>
+  </note>
+</slide>

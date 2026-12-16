@@ -1,0 +1,162 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="520" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 03 技术栈</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <p>栈很薄：三个主依赖，其余随包带入</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="132" width="180" height="24">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" letterSpacing="1">
+        <p>库</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="252" topLeftY="132" width="140" height="24">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" letterSpacing="1">
+        <p>版本</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="404" topLeftY="132" width="492" height="24">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)" letterSpacing="1">
+        <p>角色</p>
+      </content>
+    </shape>
+    <line startX="64" startY="164" endX="896" endY="164">
+      <border color="rgb(224,84,54)" width="2"/>
+    </line>
+
+    <shape type="text" topLeftX="64" topLeftY="178" width="180" height="42">
+      <content textType="body" fontSize="17" bold="true" color="rgb(20,22,26)">
+        <p>Demucs</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="252" topLeftY="178" width="140" height="42">
+      <content textType="body" fontSize="15" color="rgb(108,113,120)">
+        <p>4.1.0</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="404" topLeftY="178" width="492" height="42">
+      <content textType="body" fontSize="15" color="rgb(20,22,26)">
+        <!-- citation: [4] -->
+        <p>源分离：混音 → 人声，默认 htdemucs_ft</p>
+      </content>
+    </shape>
+    <line startX="64" startY="222" endX="896" endY="222">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="64" topLeftY="234" width="180" height="42">
+      <content textType="body" fontSize="17" bold="true" color="rgb(20,22,26)">
+        <p>SwiftF0</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="252" topLeftY="234" width="140" height="42">
+      <content textType="body" fontSize="15" color="rgb(108,113,120)">
+        <p>0.3.0</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="404" topLeftY="234" width="492" height="42">
+      <content textType="body" fontSize="15" color="rgb(20,22,26)">
+        <!-- citation: [5] -->
+        <p>音高跟踪：人声 → 连续 F0 → MIDI，含 pitch bend</p>
+      </content>
+    </shape>
+    <line startX="64" startY="278" endX="896" endY="278">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="64" topLeftY="290" width="180" height="42">
+      <content textType="body" fontSize="17" bold="true" color="rgb(20,22,26)">
+        <p>PySide6</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="252" topLeftY="290" width="140" height="42">
+      <content textType="body" fontSize="15" color="rgb(108,113,120)">
+        <p>6.9.3</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="404" topLeftY="290" width="492" height="42">
+      <content textType="body" fontSize="15" color="rgb(20,22,26)">
+        <!-- citation: [6] -->
+        <p>原生桌面窗口，不需要浏览器</p>
+      </content>
+    </shape>
+    <line startX="64" startY="334" endX="896" endY="334">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="64" topLeftY="346" width="180" height="42">
+      <content textType="body" fontSize="17" bold="true" color="rgb(20,22,26)">
+        <p>PyTorch</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="252" topLeftY="346" width="140" height="42">
+      <content textType="body" fontSize="15" color="rgb(108,113,120)">
+        <p>随 demucs 带入</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="404" topLeftY="346" width="492" height="42">
+      <content textType="body" fontSize="15" color="rgb(20,22,26)">
+        <!-- citation: [7] -->
+        <p>Demucs 的推理后端；装 CUDA 版可 GPU 加速</p>
+      </content>
+    </shape>
+    <line startX="64" startY="390" endX="896" endY="390">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="64" topLeftY="402" width="180" height="42">
+      <content textType="body" fontSize="17" bold="true" color="rgb(20,22,26)">
+        <p>onnxruntime</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="252" topLeftY="402" width="140" height="42">
+      <content textType="body" fontSize="15" color="rgb(108,113,120)">
+        <p>随 swift-f0 带入</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="404" topLeftY="402" width="492" height="42">
+      <content textType="body" fontSize="15" color="rgb(20,22,26)">
+        <!-- citation: [7] -->
+        <p>SwiftF0 的推理后端，CPU 即可</p>
+      </content>
+    </shape>
+    <line startX="64" startY="446" endX="896" endY="446">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="64" topLeftY="458" width="832" height="24">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <!-- citation: [7] -->
+        <p>ffmpeg 由 imageio-ffmpeg 提供，负责 mp3 / flac 解码；安装版自带 runtime/bin/ffmpeg.exe。</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>04</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [4] -->
+      <p>整条链路其实只依赖四个库：Demucs 4.1.0 负责分离，默认用 htdemucs_ft 模型。</p>
+      <!-- citation: [5] -->
+      <p>SwiftF0 0.3.0 负责音高跟踪，它给出的是连续 F0，所以能带出 pitch bend。</p>
+      <!-- citation: [6] -->
+      <p>界面是 PySide6 6.9.3 的原生窗口，不需要浏览器。</p>
+      <!-- citation: [7] -->
+      <p>推理后端各管一段：Demucs 走 PyTorch，SwiftF0 走 onnxruntime，CPU 就够用；音频解码交给 ffmpeg。</p>
+    </content>
+  </note>
+</slide>

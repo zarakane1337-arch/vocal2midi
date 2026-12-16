@@ -1,0 +1,182 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="520" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 07 队列与批次</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <p>队列是长期对象，批次只是它的一次执行</p>
+      </content>
+    </shape>
+
+    <shape type="round-rect" topLeftX="64" topLeftY="180" width="120" height="68" presetHandlers="4">
+      <fill>
+        <fillColor color="rgb(255,255,255)"/>
+      </fill>
+      <border color="rgb(206,200,192)" width="1"/>
+      <content textType="body" fontSize="18" color="rgb(20,22,26)" textAlign="center" verticalAlign="middle">
+        <p>待转换</p>
+      </content>
+    </shape>
+    <shape type="round-rect" topLeftX="264" topLeftY="180" width="120" height="68" presetHandlers="4">
+      <fill>
+        <fillColor color="rgb(255,255,255)"/>
+      </fill>
+      <border color="rgb(224,84,54)" width="2"/>
+      <content textType="body" fontSize="18" bold="true" color="rgb(224,84,54)" textAlign="center" verticalAlign="middle">
+        <p>转换中</p>
+      </content>
+    </shape>
+    <shape type="round-rect" topLeftX="464" topLeftY="180" width="120" height="68" presetHandlers="4">
+      <fill>
+        <fillColor color="rgb(255,255,255)"/>
+      </fill>
+      <border color="rgb(206,200,192)" width="1"/>
+      <content textType="body" fontSize="18" color="rgb(20,22,26)" textAlign="center" verticalAlign="middle">
+        <p>完成</p>
+      </content>
+    </shape>
+    <shape type="round-rect" topLeftX="264" topLeftY="330" width="120" height="68" presetHandlers="4">
+      <fill>
+        <fillColor color="rgb(255,255,255)"/>
+      </fill>
+      <border color="rgb(206,200,192)" width="1"/>
+      <content textType="body" fontSize="18" color="rgb(20,22,26)" textAlign="center" verticalAlign="middle">
+        <p>失败</p>
+      </content>
+    </shape>
+
+    <line startX="184" startY="214" endX="264" endY="214">
+      <border color="rgb(90,96,104)" width="1.5"/>
+      <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+    </line>
+    <shape type="text" topLeftX="186" topLeftY="222" width="76" height="20">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <p>开始转换</p>
+      </content>
+    </shape>
+    <line startX="384" startY="214" endX="464" endY="214">
+      <border color="rgb(90,96,104)" width="1.5"/>
+      <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+    </line>
+    <shape type="text" topLeftX="398" topLeftY="222" width="60" height="20">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <p>成功</p>
+      </content>
+    </shape>
+    <line startX="324" startY="248" endX="324" endY="330">
+      <border color="rgb(90,96,104)" width="1.5"/>
+      <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+    </line>
+    <shape type="text" topLeftX="334" topLeftY="280" width="60" height="20">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <p>出错</p>
+      </content>
+    </shape>
+    <line startX="264" startY="364" endX="124" endY="364">
+      <border color="rgb(160,164,170)" width="1.5" dashArray="dash"/>
+    </line>
+    <line startX="124" startY="364" endX="124" endY="248">
+      <border color="rgb(160,164,170)" width="1.5" dashArray="dash"/>
+      <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+    </line>
+    <shape type="text" topLeftX="150" topLeftY="344" width="100" height="20">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <p>重试 / 取消</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="416" width="500" height="24">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <!-- citation: [23] -->
+        <p>取消后曲目退回「待转换」，不算失败，也不弹错误框。</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="442" width="500" height="24">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <!-- citation: [23] -->
+        <p>参数与输出目录一批共用，跑批期间锁住。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="568" topLeftY="136" width="300" height="24">
+      <content textType="body" fontSize="14" bold="true" color="rgb(20,22,26)" letterSpacing="1">
+        <p>跑批时会发生什么</p>
+      </content>
+    </shape>
+    <line startX="568" startY="164" endX="896" endY="164">
+      <border color="rgb(228,224,218)" width="1"/>
+    </line>
+
+    <shape type="text" topLeftX="568" topLeftY="178" width="328" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>跑批中还能加歌</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="568" topLeftY="204" width="328" height="44">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [23] -->
+        <p>新歌排到队尾，等下一批才跑。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="568" topLeftY="258" width="328" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>失败不中断整批</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="568" topLeftY="284" width="328" height="44">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [23] -->
+        <p>重试只重跑转写，复用已分离的 wav。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="568" topLeftY="338" width="328" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>关窗不影响进度</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="568" topLeftY="364" width="328" height="44">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [23] -->
+        <p>下次打开，队列、顺序与每首状态都还在。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="568" topLeftY="418" width="328" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgb(20,22,26)">
+        <p>进度只报已用时间</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="568" topLeftY="444" width="328" height="44">
+      <content textType="body" fontSize="14" color="rgb(90,96,104)" lineSpacing="multiple:1.5">
+        <!-- citation: [24][25] -->
+        <p>「第 3/8 首 · 分离中 · 已用 1:05」，不猜剩余时间。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>08</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [23] -->
+      <p>队列和批次是两个东西：队列长期存在，批次只是点一次「开始转换」的那次执行。</p>
+      <p>跑批的时候还能继续加歌，新歌排到队尾，等下一批才处理；某首失败也不会让整批停下来。</p>
+      <p>重试会回到它自己的批次目录，上次已经分离出人声轨的就只重跑转写，这是最省时间的一步。</p>
+      <!-- citation: [24] -->
+      <p>进度条里印百分比，下面一行写着第几首、在分离还是转写、已经用了多久，不猜剩余时间。</p>
+    </content>
+  </note>
+</slide>

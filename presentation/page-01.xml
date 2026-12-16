@@ -1,0 +1,60 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <img src="EYcMbUZRzoSzqJxg0ghcer6S60f" topLeftX="420" topLeftY="28" width="476" height="268"/>
+    <shape type="text" topLeftX="420" topLeftY="304" width="476" height="24">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="0.5">
+        <p>声波 → 音符：同一条链路的两个端点</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="96" width="340" height="24">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="2">
+        <p>音乐工具 / 桌面应用</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="58" topLeftY="118" width="390" height="90">
+      <content textType="title" fontSize="54" bold="true" color="rgb(20,22,26)" letterSpacing="-1.5">
+        <!-- citation: [1] -->
+        <p>vocal2midi</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="220" width="340" height="112">
+      <content textType="title" fontSize="27" color="rgb(20,22,26)" lineSpacing="multiple:1.35">
+        <!-- citation: [1] -->
+        <p>把歌曲里的人声旋律<br/>提取为 MIDI 文件</p>
+      </content>
+    </shape>
+    <shape type="rect" topLeftX="64" topLeftY="350" width="64" height="3">
+      <fill>
+        <fillColor color="rgb(224,84,54)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="374" width="340" height="80">
+      <content textType="body" fontSize="15" color="rgb(108,113,120)" lineSpacing="multiple:1.6">
+        <!-- citation: [4][5] -->
+        <p>Demucs 分离人声 · SwiftF0 连续音高跟踪</p>
+        <!-- citation: [2] -->
+        <p>一次排入多首，按队列自己跑完</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="470" width="380" height="24">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="0.5">
+        <p>Windows · Python 3.12 · PySide6 原生窗口</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [1] -->
+      <p>vocal2midi 做一件事：把一首带伴奏的歌，还原成能拖进 DAW 的音符。</p>
+      <!-- citation: [4][5] -->
+      <p>它先用 Demucs 把人声从混音里剥离出来，再用 SwiftF0 逐帧跟踪音高，写成 MIDI。</p>
+      <!-- citation: [2] -->
+      <p>整个程序是本地运行的 Windows 桌面应用，不依赖浏览器。</p>
+    </content>
+  </note>
+</slide>

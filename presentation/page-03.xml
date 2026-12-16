@@ -1,0 +1,141 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="520" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 02 工作原理</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <p>两阶段流水线：先剥离伴奏，再跟踪音高</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="260" topLeftY="170" width="168" height="22">
+      <content textType="caption" fontSize="13" bold="true" color="rgb(224,84,54)" letterSpacing="1.5">
+        <p>阶段 1 · 分离</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="456" topLeftY="170" width="168" height="22">
+      <content textType="caption" fontSize="13" bold="true" color="rgb(224,84,54)" letterSpacing="1.5">
+        <p>阶段 2 · 转写</p>
+      </content>
+    </shape>
+
+    <shape type="round-rect" topLeftX="64" topLeftY="196" width="168" height="104" presetHandlers="4">
+      <fill>
+        <fillColor color="rgb(255,255,255)"/>
+      </fill>
+      <border color="rgb(206,200,192)" width="1"/>
+      <content textType="body" fontSize="20" bold="true" color="rgb(20,22,26)" verticalAlign="top" paddingLeft="18" paddingTop="16" lineSpacing="multiple:1.5">
+        <!-- citation: [2] -->
+        <p>混音音频</p>
+        <p><span fontSize="14" bold="false" color="rgb(108,113,120)">mp3 / wav / flac</span></p>
+      </content>
+    </shape>
+
+    <shape type="round-rect" topLeftX="260" topLeftY="196" width="168" height="104" presetHandlers="4">
+      <fill>
+        <fillColor color="rgb(250,246,242)"/>
+      </fill>
+      <content textType="body" fontSize="20" bold="true" color="rgb(20,22,26)" verticalAlign="top" paddingLeft="18" paddingTop="16" lineSpacing="multiple:1.5">
+        <!-- citation: [4] -->
+        <p>人声轨 wav</p>
+        <p><span fontSize="14" bold="false" color="rgb(108,113,120)">Demucs · htdemucs_ft</span></p>
+      </content>
+    </shape>
+
+    <shape type="round-rect" topLeftX="456" topLeftY="196" width="168" height="104" presetHandlers="4">
+      <fill>
+        <fillColor color="rgb(250,246,242)"/>
+      </fill>
+      <content textType="body" fontSize="20" bold="true" color="rgb(20,22,26)" verticalAlign="top" paddingLeft="18" paddingTop="16" lineSpacing="multiple:1.5">
+        <!-- citation: [5] -->
+        <p>连续 F0</p>
+        <p><span fontSize="14" bold="false" color="rgb(108,113,120)">SwiftF0 · 16 ms 帧</span></p>
+      </content>
+    </shape>
+
+    <shape type="round-rect" topLeftX="652" topLeftY="196" width="168" height="104" presetHandlers="4">
+      <fill>
+        <fillColor color="rgb(224,84,54)"/>
+      </fill>
+      <content textType="body" fontSize="20" bold="true" color="rgb(255,255,255)" verticalAlign="top" paddingLeft="18" paddingTop="16" lineSpacing="multiple:1.5">
+        <!-- citation: [3] -->
+        <p>MIDI + CSV</p>
+        <p><span fontSize="14" bold="false" color="rgb(255,236,230)">音符 · 弯音 · 明细</span></p>
+      </content>
+    </shape>
+
+    <line startX="232" startY="248" endX="260" endY="248">
+      <border color="rgb(20,22,26)" width="2"/>
+      <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+    </line>
+    <line startX="428" startY="248" endX="456" endY="248">
+      <border color="rgb(20,22,26)" width="2"/>
+      <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+    </line>
+    <line startX="624" startY="248" endX="652" endY="248">
+      <border color="rgb(20,22,26)" width="2"/>
+      <endArrow type="arrow" widthScale="sm" heightScale="sm"/>
+    </line>
+
+    <shape type="text" topLeftX="64" topLeftY="330" width="832" height="26">
+      <content textType="caption" fontSize="14" color="rgb(108,113,120)">
+        <!-- citation: [2] -->
+        <p>如果文件已经是干声人声，勾选「已是人声轨（跳过分离）」，直接从转写开始。</p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="376" width="252" height="82">
+      <content textType="body" fontSize="16" bold="true" color="rgb(20,22,26)" lineSpacing="multiple:1.5">
+        <!-- citation: [17] -->
+        <p>分离层与转写层互不耦合</p>
+        <p><span fontSize="14" bold="false" color="rgb(108,113,120)">任何一层都能单独替换、单独测试。</span></p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="336" topLeftY="376" width="252" height="82">
+      <content textType="body" fontSize="16" bold="true" color="rgb(20,22,26)" lineSpacing="multiple:1.5">
+        <!-- citation: [20] -->
+        <p>界面只调用一个入口</p>
+        <p><span fontSize="14" bold="false" color="rgb(108,113,120)">core.batch.run_batch()，进度与状态走回调。</span></p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="608" topLeftY="376" width="288" height="82">
+      <content textType="body" fontSize="16" bold="true" color="rgb(20,22,26)" lineSpacing="multiple:1.5">
+        <!-- citation: [22] -->
+        <p>层间契约是一串事件</p>
+        <p><span fontSize="14" bold="false" color="rgb(108,113,120)">start / end / pitch_midi / amplitude / bend</span></p>
+      </content>
+    </shape>
+
+    <shape type="text" topLeftX="64" topLeftY="470" width="760" height="24">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)">
+        <!-- citation: [23] -->
+        <p>分离是整条链路里最贵的一步：重试时复用已分离的 wav，只重跑转写。</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>03</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [4] -->
+      <p>整个流程只有两个阶段，第一个阶段是 Demucs 把人声从混音里分离出来，存成 wav。</p>
+      <!-- citation: [5] -->
+      <p>第二个阶段是 SwiftF0 在 16 毫秒一帧的粒度上跟踪音高，得到一条连续的 F0 曲线，再写成 MIDI 和音符明细。</p>
+      <!-- citation: [2] -->
+      <p>如果拿到的已经是干声，界面里可以直接跳过分离，从转写开始。</p>
+      <!-- citation: [20] -->
+      <p>架构上，界面只调用 core.batch.run_batch 这一个入口，进度、日志、状态和取消都通过回调上报。</p>
+    </content>
+  </note>
+</slide>

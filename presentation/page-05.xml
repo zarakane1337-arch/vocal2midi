@@ -1,0 +1,45 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="64" topLeftY="40" width="560" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" letterSpacing="1.5">
+        <p>VOCAL2MIDI / 04 选型依据</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="64" width="832" height="46">
+      <content textType="title" fontSize="32" bold="true" color="rgb(20,22,26)">
+        <!-- citation: [8] -->
+        <p>音准误差 7.1 音分，是 basic-pitch 的 1/3.6</p>
+      </content>
+    </shape>
+
+    <img src="H66QbXQh1otMxvxH8tPc6RJG6Ie" topLeftX="64" topLeftY="112" width="800" height="333"/>
+    <shape type="text" topLeftX="64" topLeftY="450" width="832" height="40">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" lineSpacing="multiple:1.4">
+        <!-- citation: [9] -->
+        <p>图 1 · 6038 帧同口径累积误差分布与关键指标｜测试对象：Ayase《幽霊東京》人声轨 210.7 s，16 kHz / HOP=256</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="840" topLeftY="494" width="56" height="22">
+      <content textType="caption" fontSize="13" color="rgb(108,113,120)" textAlign="right">
+        <p>05</p>
+      </content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <!-- citation: [9] -->
+      <p>这一页只讲一件事：换引擎之前，先用同一段人声、同一套指标把两个引擎量一遍。</p>
+      <!-- citation: [10] -->
+      <p>左图是音分误差的累积分布，越靠左上越好；SwiftF0 的曲线明显更靠左上，中位误差 7.1 音分，basic-pitch 是 25.8 音分。</p>
+      <!-- citation: [12] -->
+      <p>右边的表把细节列全了：正负 50 音分内的比例是 92.9% 对 78.3%，音符 F1 是 0.84 对 0.63。</p>
+      <!-- citation: [11] -->
+      <p>为了避免只用 pYIN 当参照，报告里还加了一个不依赖参照的谐波显著性裁判：在 656 个分歧帧上，SwiftF0 胜 93.8%。</p>
+    </content>
+  </note>
+</slide>
