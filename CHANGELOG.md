@@ -6,6 +6,38 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
 
+## [3.1.1] - 2026-12-16
+
+**摘要：这是 3.1.0 之后的可靠性补丁版，界面与操作方式不变。修复转写时间轴与弯音边界、
+队列和设置数据容错、下载与离线安装链路，以及依赖对话框和主题切换的生命周期问题。**
+
+### 修复
+
+- **转写时间轴**：保留弯音的真实帧时间戳，在 `note_off` 前复位，并在量化后把弯音重新映射到
+  新音符时间轴；同音高重叠合并为一个音，不同音高保持单声部顺序。统一 `tempo` 的合法范围，
+  使量化网格与实际写入 MIDI 的速度一致。
+- **参数与设置**：自定义参数支持 `tempo: 96` 这种冒号后带空白的写法；拒绝 NaN / 无穷大并
+  把越界值夹到范围边界。设置文件损坏、顶层不是对象或字段类型异常时安全回退。
+- **批次与分离**：产物主名冲突检测改为不区分大小写，原子创建批次目录，失败记录保留真实
+  阶段与耗时；按 RIFF `data` 块核对 WAV 数据完整性；多个 Demucs 子模型的进度连续累计，
+  切换阶段时重置心跳阈值。
+- **安装与下载**：校验 HTTP Range / Content-Range，并清理失败的分片；缓存与模型权重按
+  SHA-256 校验；隔离每次安装的依赖闭包，确保强制重装生效。离线包携带 pip，能在全新的
+  内置运行时上引导安装。
+- **界面**：依赖安装不再自动联网，安装期间阻止关闭与重复进入；模型权重下载保持单飞并可
+  取消等待；输出路径统一解析为绝对路径；切回「跟随系统」主题时清除显式配色覆盖。
+
+### 测试
+
+- 新增 `tests/test_installer.py`、`tests/test_net.py`、`tests/test_params_settings.py`、
+  `tests/test_transcription.py`，并扩充批次、分离、心跳与权重测试，共 184 项。
+
+### 升级注意
+
+- 从 3.1.0 可直接覆盖安装，队列与设置文件沿用原位置。
+- 版本号升到 3.1.1，安装包使用 `installer/build_installer.ps1` 重新编译，启动器与安装包
+  版本资源均由 `src/vocal2midi/__init__.py` 的 `__version__` 派生。
+
 ## [3.1.0] - 2026-10-27
 
 **摘要：让等待可读，也让等待不再骗人。进度条里内嵌百分比，状态行同时给出「第几首 /
@@ -345,6 +377,7 @@ pip install -r requirements.txt
 - `start.bat` / `start.sh` 一键启动：自动选解释器、建虚拟环境、装依赖、开界面。
 - 分层约定：两个入口只调用两层的公开接口，换转写引擎时只改 `transcription.py` 内部。
 
+[3.1.1]: https://github.com/zarakane1337-arch/vocal2midi/releases/tag/V3.1.1
 [3.0.0]: https://github.com/zarakane1337-arch/vocal2midi/releases/tag/V3.0.0
 [2.0.0]: https://github.com/zarakane1337-arch/vocal2midi/releases/tag/V2.0.0
 [1.0.0]: https://github.com/zarakane1337-arch/vocal2midi/releases/tag/V1.0.0
@@ -356,4 +389,3 @@ pip install -r requirements.txt
 描述的内容就包含在那次发布里。所以上面的链接指向 V0.2.0 是有意为之，
 不是笔误 —— 请不要改成 V0.1.0，那个标签从未存在过。
 -->
-

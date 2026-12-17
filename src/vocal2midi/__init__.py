@@ -21,7 +21,7 @@
 
 __all__ = ["__version__", "APP_NAME", "APP_TITLE"]
 
-__version__ = "3.1.0"
+__version__ = "3.1.1"
 APP_NAME = "vocal2midi"
 APP_TITLE = "vocal2midi · 人声转 MIDI"
 APP_ID = "8F3A2C71-4D6B-4E19-9A87-2C5E1F0B3D64"

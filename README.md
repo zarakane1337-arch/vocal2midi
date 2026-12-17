@@ -123,22 +123,22 @@ vocal2midi/
 
 - 安装包**不需要预装 Python 和 ffmpeg**，一切随包/自动下载
 - 可选：NVIDIA GPU + CUDA 版 PyTorch（分离从数分钟缩短到数十秒）
-- 磁盘：安装约 30 MB；依赖 CPU 版约 1.2 GB，GPU 版约 3.8 GB；模型权重 401 MB 按需下载
+- 磁盘：程序本体安装约 22 MB；依赖 CPU 版约 1.2 GB，GPU 版约 3.8 GB；模型权重 401 MB 按需下载
 
 ## 安装
 
 从 [Releases](https://github.com/zarakane1337-arch/vocal2midi/releases/latest) 下载最新版的
 `vocal2midi-<版本>-setup.exe` 双击安装即可（文件名里的版本号就是安装包内程序的版本号）。
-**安装包只有 10.8 MB**，因为它不再打包 torch / demucs / PySide6 这些库，只装程序本体：
+**安装包只有 10.9 MB**，因为它不再打包 torch / demucs / PySide6 这些库，只装程序本体：
 
 | 内容 | 体积 |
 |---|---|
 | Python 3.12 embed 运行时（含标准库） | 21.5 MB |
-| 应用本体（含全部源码、图标） | 0.22 MB |
-| 启动器 `vocal2midi.exe` | 52 KB |
-| 文档 | 28 KB |
-| payload 合计 | 21.75 MB |
-| **安装包压缩后** | **10.8 MB** |
+| 应用本体（含全部源码、图标） | 0.33 MB |
+| 启动器 `vocal2midi.exe` | 54 KB |
+| 文档 | 50 KB |
+| payload 合计 | 21.9 MB |
+| **安装包压缩后** | **10.9 MB** |
 
 依赖在安装时自动处理：
 
