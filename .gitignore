@@ -49,3 +49,6 @@ models/
 # 现在 tests/conftest.py 已把临时目录移出仓库根目录，不会再生成；
 # 这条规则只是防止将来复发时把它们带进版本库。
 pytest-cache-files-*/
+
+#cache and docs
+docs/pr/
