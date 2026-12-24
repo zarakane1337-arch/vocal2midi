@@ -4,6 +4,7 @@
 # 二进制资源（当前仓库有 .png 与 .ico）
 *.png binary
 *.ico binary
+*.wav binary
 
 # SVG 是文本，不参与二进制检测
 *.svg text

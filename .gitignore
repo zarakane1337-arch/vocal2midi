@@ -52,3 +52,50 @@ pytest-cache-files-*/
 
 #cache and docs
 docs/pr/
+# v3.2.0: binary releases and local media/model data never belong in Git.
+*.exe
+*.dll
+*.pdb
+*.obj
+*.o
+*.a
+*.lib
+*.onnx
+*.onnx_data
+*.pth
+*.pt
+*.th
+*.safetensors
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.wma
+*.mid
+*.midi
+*.mp4
+*.mkv
+*.webm
+*.zip
+*.7z
+*.rar
+*.log
+*.tmp
+*.dmp
+/.env
+/.env.*
+/runtime/
+/dist/
+/release/
+/releases/
+/native/build*/
+/benchmarks/fixtures/
+
+# Historical presentation exports contain private service references, retained locally.
+/presentation/
+
+# Local time-series pitch plot from the historical recording; do not redistribute.
+/docs/swiftf0_vs_basicpitch_pitch.png

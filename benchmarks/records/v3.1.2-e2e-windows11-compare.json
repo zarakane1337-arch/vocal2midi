@@ -1,0 +1,106 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "record.kind",
+      "passed": true,
+      "actual": "real-e2e",
+      "limit": "real-e2e",
+      "comparison": "eq"
+    },
+    {
+      "name": "all_runs_ok",
+      "passed": true,
+      "actual": 5,
+      "limit": 5,
+      "comparison": "eq"
+    },
+    {
+      "name": "budgets.fixed",
+      "passed": true,
+      "actual": "checked",
+      "limit": "fixed",
+      "comparison": "eq"
+    },
+    {
+      "name": "median_ms",
+      "passed": true,
+      "actual": 3046.708,
+      "limit": "> 0",
+      "comparison": "gt"
+    },
+    {
+      "name": "same_fixture",
+      "passed": true,
+      "actual": {
+        "sha256": "a6df8411ec0cbd072450ab90edf8f44209c5af6abad9baba2e96c93c86508475",
+        "bytes": 325438
+      },
+      "limit": {
+        "sha256": "a6df8411ec0cbd072450ab90edf8f44209c5af6abad9baba2e96c93c86508475",
+        "bytes": 325438
+      },
+      "comparison": "eq"
+    },
+    {
+      "name": "same_conversion",
+      "passed": true,
+      "actual": {
+        "model": "htdemucs_ft",
+        "device_requested": "auto",
+        "device_resolved": "cuda",
+        "params": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "min_note_length_ms": 50,
+          "f0_min": 70,
+          "f0_max": 900,
+          "pitch_hold_ms": 0,
+          "velocity_floor": 0.0,
+          "bend_range": 2,
+          "tempo": 120,
+          "quantize": "1/16",
+          "transpose": 0
+        },
+        "write_csv": true,
+        "vocals_only": false
+      },
+      "limit": {
+        "model": "htdemucs_ft",
+        "device_requested": "auto",
+        "device_resolved": "cuda",
+        "params": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "min_note_length_ms": 50,
+          "f0_min": 70,
+          "f0_max": 900,
+          "pitch_hold_ms": 0,
+          "velocity_floor": 0.0,
+          "bend_range": 2,
+          "tempo": 120,
+          "quantize": "1/16",
+          "transpose": 0
+        },
+        "write_csv": true,
+        "vocals_only": false
+      },
+      "comparison": "eq"
+    },
+    {
+      "name": "median_regression_pct",
+      "passed": true,
+      "actual": -0.153,
+      "limit": 5.0,
+      "comparison": "le"
+    }
+  ],
+  "failed_checks": [],
+  "baseline_label": "v3.1.1-installed-e2e-baseline",
+  "candidate_label": "v3.1.2-installed-e2e",
+  "baseline_median_ms": 3051.364,
+  "candidate_median_ms": 3046.708,
+  "regression_pct": -0.153,
+  "kind": "real-e2e",
+  "budget_source": ".scratch/v3.1.2/spec.md#数值预算 + issues/01-packaged-baseline-and-harness.md"
+}

@@ -1,0 +1,4 @@
+# Override the root rule for legacy tooling, but only track the native Python scripts.
+!/tools/
+/tools/*
+!/tools/*.py

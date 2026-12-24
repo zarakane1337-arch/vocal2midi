@@ -1,0 +1,1719 @@
+{
+  "kind": "deterministic",
+  "baseline_label": "v3.1.1-installed-baseline",
+  "candidate_label": "v3.1.2-installed-windows11",
+  "scenarios": {
+    "state_switch": {
+      "tiers": [
+        {
+          "tracks": 20,
+          "baseline_median_ms": 1.447,
+          "candidate_median_ms": 0.237,
+          "median_delta_pct": -83.621,
+          "metrics": {
+            "state_switch[20].median_ms": {
+              "baseline": 1.447,
+              "candidate": 0.237,
+              "delta_pct": -83.621
+            },
+            "state_switch[20].p95_ms": {
+              "baseline": 2.056,
+              "candidate": 0.481,
+              "delta_pct": -76.605
+            },
+            "state_switch[20].max_ms": {
+              "baseline": 2.19,
+              "candidate": 0.494,
+              "delta_pct": -77.443
+            }
+          }
+        },
+        {
+          "tracks": 200,
+          "baseline_median_ms": 4.761,
+          "candidate_median_ms": 0.683,
+          "median_delta_pct": -85.654,
+          "metrics": {
+            "state_switch[200].median_ms": {
+              "baseline": 4.761,
+              "candidate": 0.683,
+              "delta_pct": -85.654
+            },
+            "state_switch[200].p95_ms": {
+              "baseline": 5.324,
+              "candidate": 1.166,
+              "delta_pct": -78.099
+            },
+            "state_switch[200].max_ms": {
+              "baseline": 5.586,
+              "candidate": 1.299,
+              "delta_pct": -76.745
+            }
+          }
+        },
+        {
+          "tracks": 1000,
+          "baseline_median_ms": 21.411,
+          "candidate_median_ms": 2.143,
+          "median_delta_pct": -89.991,
+          "metrics": {
+            "state_switch[1000].median_ms": {
+              "baseline": 21.411,
+              "candidate": 2.143,
+              "delta_pct": -89.991
+            },
+            "state_switch[1000].p95_ms": {
+              "baseline": 27.613,
+              "candidate": 4.3,
+              "delta_pct": -84.428
+            },
+            "state_switch[1000].max_ms": {
+              "baseline": 51.646,
+              "candidate": 4.443,
+              "delta_pct": -91.397
+            }
+          }
+        },
+        {
+          "tracks": 5000,
+          "baseline_median_ms": 110.203,
+          "candidate_median_ms": 10.365,
+          "median_delta_pct": -90.595,
+          "metrics": {
+            "state_switch[5000].median_ms": {
+              "baseline": 110.203,
+              "candidate": 10.365,
+              "delta_pct": -90.595
+            },
+            "state_switch[5000].p95_ms": {
+              "baseline": 146.654,
+              "candidate": 21.518,
+              "delta_pct": -85.327
+            },
+            "state_switch[5000].max_ms": {
+              "baseline": 149.044,
+              "candidate": 22.541,
+              "delta_pct": -84.876
+            }
+          }
+        }
+      ]
+    },
+    "bulk_add": {
+      "tiers": [
+        {
+          "tracks": 200,
+          "metrics": {
+            "bulk_add[200].first_feedback_ms": {
+              "baseline": 53.385,
+              "candidate": 0.105,
+              "delta_pct": -99.803
+            },
+            "bulk_add[200].total_median_ms": {
+              "baseline": 45.824,
+              "candidate": 38.799,
+              "delta_pct": -15.33
+            },
+            "bulk_add[200].gap_p95_ms": {
+              "baseline": 53.418,
+              "candidate": 12.736,
+              "delta_pct": -76.158
+            },
+            "bulk_add[200].gap_max_ms": {
+              "baseline": 53.418,
+              "candidate": 12.736,
+              "delta_pct": -76.158
+            },
+            "bulk_add[200].progress_feedback_count": {
+              "baseline": 1,
+              "candidate": 4,
+              "delta_pct": 300.0
+            }
+          }
+        },
+        {
+          "tracks": 1000,
+          "metrics": {
+            "bulk_add[1000].first_feedback_ms": {
+              "baseline": 242.997,
+              "candidate": 0.121,
+              "delta_pct": -99.95
+            },
+            "bulk_add[1000].total_median_ms": {
+              "baseline": 196.2,
+              "candidate": 238.436,
+              "delta_pct": 21.527
+            },
+            "bulk_add[1000].gap_p95_ms": {
+              "baseline": 243.019,
+              "candidate": 16.973,
+              "delta_pct": -93.016
+            },
+            "bulk_add[1000].gap_max_ms": {
+              "baseline": 243.019,
+              "candidate": 17.44,
+              "delta_pct": -92.824
+            },
+            "bulk_add[1000].progress_feedback_count": {
+              "baseline": 1,
+              "candidate": 23,
+              "delta_pct": 2200.0
+            }
+          }
+        },
+        {
+          "tracks": 5000,
+          "metrics": {
+            "bulk_add[5000].first_feedback_ms": {
+              "baseline": 1119.847,
+              "candidate": 0.376,
+              "delta_pct": -99.966
+            },
+            "bulk_add[5000].total_median_ms": {
+              "baseline": 951.878,
+              "candidate": 1182.997,
+              "delta_pct": 24.28
+            },
+            "bulk_add[5000].gap_p95_ms": {
+              "baseline": 1119.866,
+              "candidate": 16.384,
+              "delta_pct": -98.537
+            },
+            "bulk_add[5000].gap_max_ms": {
+              "baseline": 1119.866,
+              "candidate": 19.278,
+              "delta_pct": -98.279
+            },
+            "bulk_add[5000].progress_feedback_count": {
+              "baseline": 1,
+              "candidate": 114,
+              "delta_pct": 11300.0
+            }
+          }
+        }
+      ]
+    },
+    "progress_storm": {
+      "metrics": {
+        "progress_storm.gap_p95_ms_worst": {
+          "baseline": 16.962,
+          "candidate": 12.864,
+          "delta_pct": -24.16
+        },
+        "progress_storm.gap_max_ms_worst": {
+          "baseline": 69.069,
+          "candidate": 53.5,
+          "delta_pct": -22.541
+        },
+        "progress_storm.elapsed_median_ms": {
+          "baseline": 1024.787,
+          "candidate": 1007.245,
+          "delta_pct": -1.712
+        }
+      }
+    },
+    "exit_confirm": {
+      "baseline_close_call_ms": [
+        5003.595
+      ],
+      "candidate_close_call_ms": [
+        0.48
+      ],
+      "baseline_auto_closed": [
+        false
+      ],
+      "candidate_auto_closed": [
+        true
+      ],
+      "metrics": {
+        "exit_confirm.close_call_ms_max": {
+          "baseline": 5003.595,
+          "candidate": 0.48,
+          "delta_pct": -99.99
+        },
+        "exit_confirm.auto_close_ms_max": {
+          "baseline": null,
+          "candidate": 8.726,
+          "delta_pct": null
+        }
+      }
+    },
+    "cancellation": {
+      "baseline_formal_products_left": [
+        "20261217-162824/song_vocals.mid"
+      ],
+      "candidate_formal_products_left": [],
+      "metrics": {
+        "cancellation.formal_products_left_count": {
+          "baseline": 1,
+          "candidate": 0,
+          "delta_pct": -100.0
+        }
+      }
+    }
+  },
+  "metrics": {
+    "state_switch[20].median_ms": {
+      "baseline": 1.447,
+      "candidate": 0.237,
+      "delta_pct": -83.621
+    },
+    "state_switch[20].p95_ms": {
+      "baseline": 2.056,
+      "candidate": 0.481,
+      "delta_pct": -76.605
+    },
+    "state_switch[20].max_ms": {
+      "baseline": 2.19,
+      "candidate": 0.494,
+      "delta_pct": -77.443
+    },
+    "state_switch[200].median_ms": {
+      "baseline": 4.761,
+      "candidate": 0.683,
+      "delta_pct": -85.654
+    },
+    "state_switch[200].p95_ms": {
+      "baseline": 5.324,
+      "candidate": 1.166,
+      "delta_pct": -78.099
+    },
+    "state_switch[200].max_ms": {
+      "baseline": 5.586,
+      "candidate": 1.299,
+      "delta_pct": -76.745
+    },
+    "state_switch[1000].median_ms": {
+      "baseline": 21.411,
+      "candidate": 2.143,
+      "delta_pct": -89.991
+    },
+    "state_switch[1000].p95_ms": {
+      "baseline": 27.613,
+      "candidate": 4.3,
+      "delta_pct": -84.428
+    },
+    "state_switch[1000].max_ms": {
+      "baseline": 51.646,
+      "candidate": 4.443,
+      "delta_pct": -91.397
+    },
+    "state_switch[5000].median_ms": {
+      "baseline": 110.203,
+      "candidate": 10.365,
+      "delta_pct": -90.595
+    },
+    "state_switch[5000].p95_ms": {
+      "baseline": 146.654,
+      "candidate": 21.518,
+      "delta_pct": -85.327
+    },
+    "state_switch[5000].max_ms": {
+      "baseline": 149.044,
+      "candidate": 22.541,
+      "delta_pct": -84.876
+    },
+    "bulk_add[200].first_feedback_ms": {
+      "baseline": 53.385,
+      "candidate": 0.105,
+      "delta_pct": -99.803
+    },
+    "bulk_add[200].total_median_ms": {
+      "baseline": 45.824,
+      "candidate": 38.799,
+      "delta_pct": -15.33
+    },
+    "bulk_add[200].gap_p95_ms": {
+      "baseline": 53.418,
+      "candidate": 12.736,
+      "delta_pct": -76.158
+    },
+    "bulk_add[200].gap_max_ms": {
+      "baseline": 53.418,
+      "candidate": 12.736,
+      "delta_pct": -76.158
+    },
+    "bulk_add[200].progress_feedback_count": {
+      "baseline": 1,
+      "candidate": 4,
+      "delta_pct": 300.0
+    },
+    "bulk_add[1000].first_feedback_ms": {
+      "baseline": 242.997,
+      "candidate": 0.121,
+      "delta_pct": -99.95
+    },
+    "bulk_add[1000].total_median_ms": {
+      "baseline": 196.2,
+      "candidate": 238.436,
+      "delta_pct": 21.527
+    },
+    "bulk_add[1000].gap_p95_ms": {
+      "baseline": 243.019,
+      "candidate": 16.973,
+      "delta_pct": -93.016
+    },
+    "bulk_add[1000].gap_max_ms": {
+      "baseline": 243.019,
+      "candidate": 17.44,
+      "delta_pct": -92.824
+    },
+    "bulk_add[1000].progress_feedback_count": {
+      "baseline": 1,
+      "candidate": 23,
+      "delta_pct": 2200.0
+    },
+    "bulk_add[5000].first_feedback_ms": {
+      "baseline": 1119.847,
+      "candidate": 0.376,
+      "delta_pct": -99.966
+    },
+    "bulk_add[5000].total_median_ms": {
+      "baseline": 951.878,
+      "candidate": 1182.997,
+      "delta_pct": 24.28
+    },
+    "bulk_add[5000].gap_p95_ms": {
+      "baseline": 1119.866,
+      "candidate": 16.384,
+      "delta_pct": -98.537
+    },
+    "bulk_add[5000].gap_max_ms": {
+      "baseline": 1119.866,
+      "candidate": 19.278,
+      "delta_pct": -98.279
+    },
+    "bulk_add[5000].progress_feedback_count": {
+      "baseline": 1,
+      "candidate": 114,
+      "delta_pct": 11300.0
+    },
+    "progress_storm.gap_p95_ms_worst": {
+      "baseline": 16.962,
+      "candidate": 12.864,
+      "delta_pct": -24.16
+    },
+    "progress_storm.gap_max_ms_worst": {
+      "baseline": 69.069,
+      "candidate": 53.5,
+      "delta_pct": -22.541
+    },
+    "progress_storm.elapsed_median_ms": {
+      "baseline": 1024.787,
+      "candidate": 1007.245,
+      "delta_pct": -1.712
+    },
+    "exit_confirm.close_call_ms_max": {
+      "baseline": 5003.595,
+      "candidate": 0.48,
+      "delta_pct": -99.99
+    },
+    "exit_confirm.auto_close_ms_max": {
+      "baseline": null,
+      "candidate": 8.726,
+      "delta_pct": null
+    },
+    "cancellation.formal_products_left_count": {
+      "baseline": 1,
+      "candidate": 0,
+      "delta_pct": -100.0
+    }
+  },
+  "baseline_evaluation": {
+    "passed": false,
+    "checks": [
+      {
+        "name": "record.kind",
+        "passed": true,
+        "actual": "deterministic",
+        "limit": "deterministic",
+        "comparison": "eq"
+      },
+      {
+        "name": "budgets.fixed",
+        "passed": true,
+        "actual": "matches fixed spec budgets",
+        "limit": "fixed SPEC_BUDGETS",
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[20].sample_count",
+        "passed": true,
+        "actual": 30,
+        "limit": ">= 30",
+        "comparison": "ge"
+      },
+      {
+        "name": "state_switch[20].p95_ms",
+        "passed": true,
+        "actual": 2.056,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[20].max_ms",
+        "passed": true,
+        "actual": 2.19,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[20].row_text_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[20].count_label_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[20].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "state_switch[200].sample_count",
+        "passed": true,
+        "actual": 30,
+        "limit": ">= 30",
+        "comparison": "ge"
+      },
+      {
+        "name": "state_switch[200].p95_ms",
+        "passed": true,
+        "actual": 5.324,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[200].max_ms",
+        "passed": true,
+        "actual": 5.586,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[200].row_text_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[200].count_label_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[200].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "state_switch[1000].sample_count",
+        "passed": true,
+        "actual": 30,
+        "limit": ">= 30",
+        "comparison": "ge"
+      },
+      {
+        "name": "state_switch[1000].p95_ms",
+        "passed": true,
+        "actual": 27.613,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[1000].max_ms",
+        "passed": true,
+        "actual": 51.646,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[1000].row_text_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[1000].count_label_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[1000].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "state_switch[5000].sample_count",
+        "passed": true,
+        "actual": 30,
+        "limit": ">= 30",
+        "comparison": "ge"
+      },
+      {
+        "name": "state_switch[5000].p95_ms",
+        "passed": false,
+        "actual": 146.654,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[5000].max_ms",
+        "passed": false,
+        "actual": 149.044,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[5000].row_text_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[5000].count_label_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[5000].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[200].first_feedback_ms",
+        "passed": true,
+        "actual": 53.385,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[200].gap_max_ms",
+        "passed": true,
+        "actual": 53.418,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[200].event_loop_samples",
+        "passed": true,
+        "actual": 1,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[200].progress_feedback_count",
+        "passed": true,
+        "actual": 1,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[200].accepted",
+        "passed": true,
+        "actual": [
+          200,
+          200,
+          200
+        ],
+        "limit": 200,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[200].rejected",
+        "passed": true,
+        "actual": [
+          0,
+          0,
+          0
+        ],
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[200].order_matches",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[200].final_total",
+        "passed": true,
+        "actual": [
+          200,
+          200,
+          200
+        ],
+        "limit": 200,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[200].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[1000].first_feedback_ms",
+        "passed": false,
+        "actual": 242.997,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[1000].gap_max_ms",
+        "passed": false,
+        "actual": 243.019,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[1000].event_loop_samples",
+        "passed": true,
+        "actual": 1,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[1000].progress_feedback_count",
+        "passed": true,
+        "actual": 1,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[1000].accepted",
+        "passed": true,
+        "actual": [
+          1000,
+          1000,
+          1000
+        ],
+        "limit": 1000,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[1000].rejected",
+        "passed": true,
+        "actual": [
+          0,
+          0,
+          0
+        ],
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[1000].order_matches",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[1000].final_total",
+        "passed": true,
+        "actual": [
+          1000,
+          1000,
+          1000
+        ],
+        "limit": 1000,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[1000].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[5000].first_feedback_ms",
+        "passed": false,
+        "actual": 1119.847,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[5000].gap_max_ms",
+        "passed": false,
+        "actual": 1119.866,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[5000].event_loop_samples",
+        "passed": true,
+        "actual": 1,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[5000].progress_feedback_count",
+        "passed": true,
+        "actual": 1,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[5000].accepted",
+        "passed": true,
+        "actual": [
+          5000,
+          5000,
+          5000
+        ],
+        "limit": 5000,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[5000].rejected",
+        "passed": true,
+        "actual": [
+          0,
+          0,
+          0
+        ],
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[5000].order_matches",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[5000].final_total",
+        "passed": true,
+        "actual": [
+          5000,
+          5000,
+          5000
+        ],
+        "limit": 5000,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[5000].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "progress_storm[0].signals",
+        "passed": true,
+        "actual": {
+          "signals": 40000,
+          "emitted": 40000
+        },
+        "limit": 40000,
+        "comparison": "eq"
+      },
+      {
+        "name": "progress_storm[0].gap_p95_ms",
+        "passed": true,
+        "actual": 16.334,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[0].gap_max_ms",
+        "passed": true,
+        "actual": 42.612,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[0].timer_samples",
+        "passed": true,
+        "actual": 66,
+        "limit": "> 0",
+        "comparison": "gt"
+      },
+      {
+        "name": "progress_storm[1].signals",
+        "passed": true,
+        "actual": {
+          "signals": 40000,
+          "emitted": 40000
+        },
+        "limit": 40000,
+        "comparison": "eq"
+      },
+      {
+        "name": "progress_storm[1].gap_p95_ms",
+        "passed": true,
+        "actual": 16.962,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[1].gap_max_ms",
+        "passed": true,
+        "actual": 54.25,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[1].timer_samples",
+        "passed": true,
+        "actual": 66,
+        "limit": "> 0",
+        "comparison": "gt"
+      },
+      {
+        "name": "progress_storm[2].signals",
+        "passed": true,
+        "actual": {
+          "signals": 40000,
+          "emitted": 40000
+        },
+        "limit": 40000,
+        "comparison": "eq"
+      },
+      {
+        "name": "progress_storm[2].gap_p95_ms",
+        "passed": true,
+        "actual": 16.515,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[2].gap_max_ms",
+        "passed": true,
+        "actual": 69.069,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[2].timer_samples",
+        "passed": true,
+        "actual": 61,
+        "limit": "> 0",
+        "comparison": "gt"
+      },
+      {
+        "name": "exit_confirm[0].close_call_ms",
+        "passed": false,
+        "actual": 5003.595,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "exit_confirm[0].worker_running_at_return",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].visible_at_return",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].worker_cancel_called",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].blocking_notice_dialogs",
+        "passed": false,
+        "actual": 1,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "exit_confirm[0].post_return_ticks",
+        "passed": true,
+        "actual": 13,
+        "limit": 3,
+        "comparison": "ge"
+      },
+      {
+        "name": "exit_confirm[0].post_return_max_gap_ms",
+        "passed": false,
+        "actual": 5016.603,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "exit_confirm[0].auto_closed",
+        "passed": false,
+        "actual": false,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].settings_persisted",
+        "passed": false,
+        "actual": false,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "cancellation.cancelled",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "cancellation.item_status",
+        "passed": true,
+        "actual": "pending",
+        "limit": "pending",
+        "comparison": "eq"
+      },
+      {
+        "name": "cancellation.formal_products_left",
+        "passed": false,
+        "actual": [
+          "20261217-162824/song_vocals.mid"
+        ],
+        "limit": [],
+        "comparison": "empty"
+      },
+      {
+        "name": "cancellation.item_midi_path",
+        "passed": true,
+        "actual": "",
+        "limit": "",
+        "comparison": "eq"
+      },
+      {
+        "name": "cancellation.item_csv_path",
+        "passed": true,
+        "actual": "",
+        "limit": "",
+        "comparison": "eq"
+      }
+    ],
+    "failed_checks": [
+      {
+        "name": "state_switch[5000].p95_ms",
+        "passed": false,
+        "actual": 146.654,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[5000].max_ms",
+        "passed": false,
+        "actual": 149.044,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[1000].first_feedback_ms",
+        "passed": false,
+        "actual": 242.997,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[1000].gap_max_ms",
+        "passed": false,
+        "actual": 243.019,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[5000].first_feedback_ms",
+        "passed": false,
+        "actual": 1119.847,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[5000].gap_max_ms",
+        "passed": false,
+        "actual": 1119.866,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "exit_confirm[0].close_call_ms",
+        "passed": false,
+        "actual": 5003.595,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "exit_confirm[0].blocking_notice_dialogs",
+        "passed": false,
+        "actual": 1,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "exit_confirm[0].post_return_max_gap_ms",
+        "passed": false,
+        "actual": 5016.603,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "exit_confirm[0].auto_closed",
+        "passed": false,
+        "actual": false,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].settings_persisted",
+        "passed": false,
+        "actual": false,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "cancellation.formal_products_left",
+        "passed": false,
+        "actual": [
+          "20261217-162824/song_vocals.mid"
+        ],
+        "limit": [],
+        "comparison": "empty"
+      }
+    ]
+  },
+  "candidate_evaluation": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "record.kind",
+        "passed": true,
+        "actual": "deterministic",
+        "limit": "deterministic",
+        "comparison": "eq"
+      },
+      {
+        "name": "budgets.fixed",
+        "passed": true,
+        "actual": "matches fixed spec budgets",
+        "limit": "fixed SPEC_BUDGETS",
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[20].sample_count",
+        "passed": true,
+        "actual": 30,
+        "limit": ">= 30",
+        "comparison": "ge"
+      },
+      {
+        "name": "state_switch[20].p95_ms",
+        "passed": true,
+        "actual": 0.481,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[20].max_ms",
+        "passed": true,
+        "actual": 0.494,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[20].row_text_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[20].count_label_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[20].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "state_switch[200].sample_count",
+        "passed": true,
+        "actual": 30,
+        "limit": ">= 30",
+        "comparison": "ge"
+      },
+      {
+        "name": "state_switch[200].p95_ms",
+        "passed": true,
+        "actual": 1.166,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[200].max_ms",
+        "passed": true,
+        "actual": 1.299,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[200].row_text_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[200].count_label_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[200].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "state_switch[1000].sample_count",
+        "passed": true,
+        "actual": 30,
+        "limit": ">= 30",
+        "comparison": "ge"
+      },
+      {
+        "name": "state_switch[1000].p95_ms",
+        "passed": true,
+        "actual": 4.3,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[1000].max_ms",
+        "passed": true,
+        "actual": 4.443,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[1000].row_text_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[1000].count_label_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[1000].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "state_switch[5000].sample_count",
+        "passed": true,
+        "actual": 30,
+        "limit": ">= 30",
+        "comparison": "ge"
+      },
+      {
+        "name": "state_switch[5000].p95_ms",
+        "passed": true,
+        "actual": 21.518,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[5000].max_ms",
+        "passed": true,
+        "actual": 22.541,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "state_switch[5000].row_text_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[5000].count_label_mismatches",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "state_switch[5000].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[200].first_feedback_ms",
+        "passed": true,
+        "actual": 0.105,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[200].gap_max_ms",
+        "passed": true,
+        "actual": 12.736,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[200].event_loop_samples",
+        "passed": true,
+        "actual": 3,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[200].progress_feedback_count",
+        "passed": true,
+        "actual": 4,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[200].accepted",
+        "passed": true,
+        "actual": [
+          200,
+          200,
+          200
+        ],
+        "limit": 200,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[200].rejected",
+        "passed": true,
+        "actual": [
+          0,
+          0,
+          0
+        ],
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[200].order_matches",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[200].final_total",
+        "passed": true,
+        "actual": [
+          200,
+          200,
+          200
+        ],
+        "limit": 200,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[200].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[1000].first_feedback_ms",
+        "passed": true,
+        "actual": 0.121,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[1000].gap_max_ms",
+        "passed": true,
+        "actual": 17.44,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[1000].event_loop_samples",
+        "passed": true,
+        "actual": 22,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[1000].progress_feedback_count",
+        "passed": true,
+        "actual": 23,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[1000].accepted",
+        "passed": true,
+        "actual": [
+          1000,
+          1000,
+          1000
+        ],
+        "limit": 1000,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[1000].rejected",
+        "passed": true,
+        "actual": [
+          0,
+          0,
+          0
+        ],
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[1000].order_matches",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[1000].final_total",
+        "passed": true,
+        "actual": [
+          1000,
+          1000,
+          1000
+        ],
+        "limit": 1000,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[1000].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[5000].first_feedback_ms",
+        "passed": true,
+        "actual": 0.376,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[5000].gap_max_ms",
+        "passed": true,
+        "actual": 19.278,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "bulk_add[5000].event_loop_samples",
+        "passed": true,
+        "actual": 113,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[5000].progress_feedback_count",
+        "passed": true,
+        "actual": 114,
+        "limit": 1,
+        "comparison": "ge"
+      },
+      {
+        "name": "bulk_add[5000].accepted",
+        "passed": true,
+        "actual": [
+          5000,
+          5000,
+          5000
+        ],
+        "limit": 5000,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[5000].rejected",
+        "passed": true,
+        "actual": [
+          0,
+          0,
+          0
+        ],
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[5000].order_matches",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "bulk_add[5000].final_total",
+        "passed": true,
+        "actual": [
+          5000,
+          5000,
+          5000
+        ],
+        "limit": 5000,
+        "comparison": "eq"
+      },
+      {
+        "name": "bulk_add[5000].final_queue_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "progress_storm[0].signals",
+        "passed": true,
+        "actual": {
+          "signals": 40000,
+          "emitted": 40000
+        },
+        "limit": 40000,
+        "comparison": "eq"
+      },
+      {
+        "name": "progress_storm[0].gap_p95_ms",
+        "passed": true,
+        "actual": 12.477,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[0].gap_max_ms",
+        "passed": true,
+        "actual": 47.812,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[0].timer_samples",
+        "passed": true,
+        "actual": 96,
+        "limit": "> 0",
+        "comparison": "gt"
+      },
+      {
+        "name": "progress_storm[1].signals",
+        "passed": true,
+        "actual": {
+          "signals": 40000,
+          "emitted": 40000
+        },
+        "limit": 40000,
+        "comparison": "eq"
+      },
+      {
+        "name": "progress_storm[1].gap_p95_ms",
+        "passed": true,
+        "actual": 12.864,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[1].gap_max_ms",
+        "passed": true,
+        "actual": 53.5,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[1].timer_samples",
+        "passed": true,
+        "actual": 101,
+        "limit": "> 0",
+        "comparison": "gt"
+      },
+      {
+        "name": "progress_storm[2].signals",
+        "passed": true,
+        "actual": {
+          "signals": 40000,
+          "emitted": 40000
+        },
+        "limit": 40000,
+        "comparison": "eq"
+      },
+      {
+        "name": "progress_storm[2].gap_p95_ms",
+        "passed": true,
+        "actual": 12.573,
+        "limit": 50.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[2].gap_max_ms",
+        "passed": true,
+        "actual": 50.077,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "progress_storm[2].timer_samples",
+        "passed": true,
+        "actual": 93,
+        "limit": "> 0",
+        "comparison": "gt"
+      },
+      {
+        "name": "exit_confirm[0].close_call_ms",
+        "passed": true,
+        "actual": 0.48,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "exit_confirm[0].worker_running_at_return",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].visible_at_return",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].worker_cancel_called",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].blocking_notice_dialogs",
+        "passed": true,
+        "actual": 0,
+        "limit": 0,
+        "comparison": "eq"
+      },
+      {
+        "name": "exit_confirm[0].post_return_ticks",
+        "passed": true,
+        "actual": 19,
+        "limit": 3,
+        "comparison": "ge"
+      },
+      {
+        "name": "exit_confirm[0].post_return_max_gap_ms",
+        "passed": true,
+        "actual": 24.459,
+        "limit": 100.0,
+        "comparison": "le"
+      },
+      {
+        "name": "exit_confirm[0].auto_closed",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "exit_confirm[0].settings_persisted",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "cancellation.cancelled",
+        "passed": true,
+        "actual": true,
+        "limit": true,
+        "comparison": "true"
+      },
+      {
+        "name": "cancellation.item_status",
+        "passed": true,
+        "actual": "pending",
+        "limit": "pending",
+        "comparison": "eq"
+      },
+      {
+        "name": "cancellation.formal_products_left",
+        "passed": true,
+        "actual": [],
+        "limit": [],
+        "comparison": "empty"
+      },
+      {
+        "name": "cancellation.item_midi_path",
+        "passed": true,
+        "actual": "",
+        "limit": "",
+        "comparison": "eq"
+      },
+      {
+        "name": "cancellation.item_csv_path",
+        "passed": true,
+        "actual": "",
+        "limit": "",
+        "comparison": "eq"
+      }
+    ],
+    "failed_checks": []
+  }
+}

@@ -1,0 +1,5 @@
+vocal2midi 基准对比（real-e2e）
+基线：v3.1.1-installed-e2e-baseline  →  候选：v3.1.2-installed-e2e
+真实端到端中位耗时：3051.36 → 3046.71 ms，回退 -0.2%
+候选评估：PASS
+对比结果 JSON：benchmarks\records\v3.1.2-e2e-windows11-compare.json

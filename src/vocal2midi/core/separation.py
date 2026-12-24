@@ -24,7 +24,7 @@ from typing import Callable, Protocol
 
 from .. import paths
 from .cancellation import Cancelled
-from .names import vocals_file
+from .names import is_transient_path, vocals_file
 
 log = logging.getLogger("vocal2midi.separation")
 
@@ -86,7 +86,15 @@ def resolve_device(name: str) -> str:
 
 
 def is_reusable_vocals(target: str | Path) -> bool:
-    """已有的人声轨是否可以直接用。只看文件本身，不问它从哪来。"""
+    """正式命名的人声轨是否可以直接用；暂存名和残片永远不算缓存。"""
+    target = Path(target)
+    if is_transient_path(target):
+        return False
+    return is_complete_vocals(target)
+
+
+def is_complete_vocals(target: str | Path) -> bool:
+    """暂存区内部校验用：字节完整且非残片，不判断它是否已是正式缓存名。"""
     target = Path(target)
     try:
         if not target.is_file() or target.stat().st_size <= MIN_VOCALS_BYTES:

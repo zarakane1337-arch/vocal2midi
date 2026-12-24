@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Iterable, Protocol, Sequence
 
-from . import names, separation, transcription
+from . import names, outputs, separation, transcription
 from .cancellation import Cancelled
 from .pipeline import STAGE_WEIGHTS
 from .queue import QueueItem, TrackStatus
@@ -63,13 +63,20 @@ class BatchOptions:
 
 @dataclass
 class TranscribeOutcome:
+    """转写依赖在本次尝试的暂存目录里写出的文件，尚未提交为正式产物。"""
+
     midi_path: Path | None = None
     csv_path: Path | None = None
     note_count: int = 0
 
 
 class BatchDeps(Protocol):
-    """批次依赖的两件事。真实实现见 `PipelineDeps`。"""
+    """批次依赖的两件事。
+
+    收到的 `out_dir` 是本次尝试独占的暂存目录；依赖只往这里写，
+    正式目标的替换、取消回滚和曲目登记都由 `BatchRunner` 统一提交。
+    真实实现见 `PipelineDeps`。
+    """
 
     def separate(
         self,
@@ -284,6 +291,14 @@ class BatchRunner:
                 self._on_log(f"已取消：{item.display_name} 退回待转换")
                 break
             except Exception as exc:  # noqa: BLE001 - 单首失败不能中断整批
+                if self._cancel.is_set() and not isinstance(exc, outputs.RollbackError):
+                    # 取消生效后，写盘途中因打断而冒出的异常也属于取消；
+                    # 回滚不完整是另一回事，必须作为真正的失败暴露出来。
+                    item.mark_pending()
+                    self._on_track(item)
+                    result.cancelled = True
+                    self._on_log(f"已取消：{item.display_name} 退回待转换")
+                    break
                 log.error("曲目失败 %s：%s", item.path, exc)
                 item.mark_failed(str(exc) or exc.__class__.__name__)
                 item.elapsed_s = max(0.0, time.monotonic() - track_started)
@@ -326,74 +341,120 @@ class BatchRunner:
         self._on_log(f"开始：{item.display_name}")
         self._emit(index, total, 0.0, f"分离中 · {item.display_name}")
 
-        vocals: Path
-        if self.options.vocals_only:
-            self._on_log("跳过分离：输入文件已是人声轨")
-            vocals = audio
-            self._emit(index, total, SEPARATE_END, f"分离中 · {item.display_name}")
-        else:
-            target = names.vocals_file(out_dir, stem)
-            if not self.options.overwrite and separation.is_reusable_vocals(target):
-                self._on_log(f"已复用人声轨：{target.name}")
-                vocals = target
+        workspace = outputs.AttemptWorkspace(out_dir)
+        attempt = workspace.path
+        staged_vocals: Path | None = None
+        formal_vocals = names.vocals_file(out_dir, stem)
+        try:
+            vocals: Path
+            if self.options.vocals_only:
+                self._on_log("跳过分离：输入文件已是人声轨")
+                vocals = audio
                 self._emit(index, total, SEPARATE_END, f"分离中 · {item.display_name}")
             else:
-                vocals = self.deps.separate(
-                    audio,
-                    out_dir,
-                    stem,
-                    self.options,
-                    lambda frac, text: self._emit(index, total, frac * SEPARATE_END, text),
-                    self._cancel,
-                )
+                if not self.options.overwrite and separation.is_reusable_vocals(formal_vocals):
+                    self._on_log(f"已复用人声轨：{formal_vocals.name}")
+                    vocals = formal_vocals
+                    self._emit(index, total, SEPARATE_END, f"分离中 · {item.display_name}")
+                else:
+                    try:
+                        self.deps.separate(
+                            audio,
+                            attempt,
+                            stem,
+                            self.options,
+                            lambda frac, text: self._emit(index, total, frac * SEPARATE_END, text),
+                            self._cancel,
+                        )
+                    except BaseException:
+                        self._salvage_vocals(names.vocals_file(attempt, stem), formal_vocals)
+                        raise
+                    candidate = names.vocals_file(attempt, stem)
+                    if not separation.is_complete_vocals(candidate):
+                        if self._cancel.is_set():
+                            raise Cancelled("已取消")
+                        raise OSError("人声分离未生成完整的人声轨")
+                    staged_vocals = candidate
+                    vocals = candidate
+                if self._cancel.is_set():
+                    raise Cancelled("已取消")
+
             if self._cancel.is_set():
                 raise Cancelled("已取消")
 
-        if self._cancel.is_set():
-            raise Cancelled("已取消")
+            item.stage = "transcribe"
+            self._emit(index, total, SEPARATE_END, f"转写中 · {item.display_name}")
 
-        item.stage = "transcribe"
-        self._emit(index, total, SEPARATE_END, f"转写中 · {item.display_name}")
+            def on_transcribe_progress(frac: float, text: str) -> None:
+                frac = max(0.0, min(1.0, frac))
+                if frac >= 1.0:
+                    # PipelineDeps 在写 CSV 之前报 1.0；这样 CSV 写失败能如实标成写盘阶段。
+                    item.stage = "write"
+                self._emit(
+                    index,
+                    total,
+                    SEPARATE_END + STAGE_WEIGHTS["transcribe"] * frac,
+                    text,
+                )
 
-        def on_transcribe_progress(frac: float, text: str) -> None:
-            frac = max(0.0, min(1.0, frac))
-            if frac >= 1.0:
-                # PipelineDeps 在写 CSV 之前报 1.0；这样 CSV 写失败能如实标成写盘阶段。
-                item.stage = "write"
-            self._emit(
-                index,
-                total,
-                SEPARATE_END + STAGE_WEIGHTS["transcribe"] * frac,
-                text,
+            self.deps.transcribe(
+                vocals,
+                attempt,
+                stem,
+                self.options,
+                on_transcribe_progress,
+                self._cancel,
             )
+            if self._cancel.is_set():
+                raise Cancelled("已取消")
 
-        if not self.options.vocals_only:
-            # 先记下已成功分离的人声轨；后续转写/写盘失败时，重试才能认出它
-            # 是自己的人声轨并安全复用。
-            item.vocals_path = str(vocals)
-        outcome = self.deps.transcribe(
-            vocals,
-            out_dir,
-            stem,
-            self.options,
-            on_transcribe_progress,
-            self._cancel,
-        )
-        if self._cancel.is_set():
-            raise Cancelled("已取消")
+            # 写盘是第三阶段，但真正写文件这件事包含在 `transcribe` 依赖里。所以这里
+            # 只补一帧，让「写盘」这一段在进度上真的存在，且三段加起来恰好到 1.0。
+            item.stage = "write"
+            self._emit(index, total, TRANSCRIBE_END, f"写盘中 · {item.display_name}")
 
-        # 写盘是第三阶段，但真正写文件这件事包含在 `transcribe` 依赖里。所以这里
-        # 只补一帧，让「写盘」这一段在进度上真的存在，且三段加起来恰好到 1.0。
-        item.stage = "write"
-        self._emit(index, total, TRANSCRIBE_END, f"写盘中 · {item.display_name}")
+            formal_midi = midi_file(out_dir, stem)
+            formal_csv = csv_file(out_dir, stem)
+            replacements: list[tuple[Path, Path]] = []
+            if staged_vocals is not None:
+                replacements.append((staged_vocals, formal_vocals))
+            replacements.append((midi_file(attempt, stem), formal_midi))
+            if self.options.write_csv:
+                replacements.append((csv_file(attempt, stem), formal_csv))
 
-        item.mark_done(
-            vocals_path="" if self.options.vocals_only else vocals,
-            midi_path=outcome.midi_path or "",
-            csv_path=outcome.csv_path or "",
-            elapsed_s=time.monotonic() - track_started,
-        )
-        self._emit(index, total, 1.0, f"完成 · {item.display_name}")
+            def publish() -> None:
+                if self._cancel.is_set():
+                    raise Cancelled("已取消")
+                item.mark_done(
+                    vocals_path="" if self.options.vocals_only else formal_vocals,
+                    midi_path=formal_midi,
+                    csv_path=formal_csv if self.options.write_csv else "",
+                    elapsed_s=time.monotonic() - track_started,
+                )
+
+            outputs.commit_outputs(
+                replacements,
+                workspace,
+                cancel_event=self._cancel,
+                on_commit=publish,
+            )
+            self._emit(index, total, 1.0, f"完成 · {item.display_name}")
+        except BaseException:
+            if staged_vocals is not None:
+                self._salvage_vocals(staged_vocals, formal_vocals)
+            raise
+        finally:
+            workspace.cleanup()
+
+    @staticmethod
+    def _salvage_vocals(staged: Path, formal: Path) -> None:
+        """取消或后续阶段失败时，只保留完整且原本没有旧人声轨的缓存。"""
+        if formal.exists() or not separation.is_complete_vocals(staged):
+            return
+        try:
+            os.replace(staged, formal)
+        except OSError as exc:
+            log.warning("保留完整人声轨失败：%s（%s）", formal, exc)
 
 
 # ---- 真实依赖 ----------------------------------------------------------
@@ -417,7 +478,11 @@ class PipelineDeps:
         on_progress: ProgressFn,
         cancel_event: threading.Event,
     ) -> Path:
+        if cancel_event.is_set():
+            raise Cancelled("已取消")
         session = self.cache.get(options.model, options.device, on_progress)
+        if cancel_event.is_set():
+            raise Cancelled("已取消")
         return separation.separate_vocals(
             audio_path,
             out_dir,
@@ -442,16 +507,22 @@ class PipelineDeps:
         if cancel_event.is_set():
             raise Cancelled("已取消")
         on_progress(0.1, "分析音高与音符")
+        if cancel_event.is_set():
+            raise Cancelled("已取消")
         midi_path, events = transcription.transcribe_file(
             vocals_path, midi_file(out_dir, stem), options.params
         )
         if cancel_event.is_set():
             raise Cancelled("已取消")
         on_progress(1.0, f"转写完成，共 {len(events)} 个音符")
+        if cancel_event.is_set():
+            raise Cancelled("已取消")
 
         out_csv: Path | None = None
         if options.write_csv:
             out_csv = transcription.write_notes_csv(events, csv_file(out_dir, stem))
+            if cancel_event.is_set():
+                raise Cancelled("已取消")
         return TranscribeOutcome(midi_path=midi_path, csv_path=out_csv, note_count=len(events))
 
 

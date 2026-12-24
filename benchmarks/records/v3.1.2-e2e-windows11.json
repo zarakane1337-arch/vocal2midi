@@ -1,0 +1,310 @@
+{
+  "schema": 1,
+  "kind": "real-e2e",
+  "label": "v3.1.2-installed-e2e",
+  "recorded_at": "2026-12-17T09:40:28Z",
+  "notes": "真实模型端到端基线单独记录，不混入确定性夹具。每次重复都新建输出根目录与 PipelineDeps，完整执行 htdemucs_ft 分离、SwiftF0 转写与 MIDI/CSV 写出；保存原始样本摘要与每次耗时。因 v3.1.1 默认 quantize='off' 存在既有 NameError 缺陷（见 known_defects），经 lead 同意显式采用 quantize='1/16' 使完整链路成功并可测量；该缺陷不在工单 01 修复。",
+  "product": {
+    "name": "vocal2midi",
+    "version": "3.1.2",
+    "source_path": "C:\\Users\\LOCAL_USER\\Desktop\\vocal2midi\\.worktrees\\v312-06\\src",
+    "source_digest_sha256": "f1ab5f2babf12348601fe2132364a7aa06cdbed9d12055b341c7205aa3b18695",
+    "source_digest_method": "sha256 over sorted posix relative paths of *.py files + NUL + LF-normalized file bytes + NUL (line endings and __pycache__ ignored)"
+  },
+  "installer": {
+    "file": "vocal2midi-3.1.2-setup.exe",
+    "path": "C:\\Users\\LOCAL_USER\\Desktop\\vocal2midi\\.worktrees\\v312-06\\build\\installer\\vocal2midi-3.1.2-setup.exe",
+    "bytes": 11396107,
+    "sha256": "5ef7ba8be988067266db97f24c08dc82f4df5523cb2b5cb0a82a37763fb97040"
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "system": "Windows",
+    "release": "11",
+    "machine_platform": "AMD64",
+    "runtime_note": "复制运行时：v312-01 .cache\\installed-runtime 的原版 payload 副本（CPython 3.12.10 内嵌解释器 + PySide6-Essentials/shiboken6 6.9.3 + Qt 6.9.3）；--app-src 指向 v312-06 worktree src；--installer 指向最终本地 setup 候选。真实模型依赖由该复制运行时 Lib\\site-packages\\dev-heavy.pth 挂载本机 venv 中与 requirements 锁定一致的 torch 2.9.1+cu128、torchaudio 2.9.1+cu128、demucs 4.1.0、swift-f0 0.30、onnxruntime 1.31.0、numpy 2.5.4、soundfile 0.14.0；模型权重来自 %LOCALAPPDATA%\\vocal2midi\\cache\\torch\\hub\\checkpoints 已有缓存，device=auto 解析为 cuda（NVIDIA GeForce RTX 5060 Laptop GPU）；同音频、同参数 quantize=1/16、同设备、运行 5 次。",
+    "python": {
+      "executable": "C:\\Users\\LOCAL_USER\\Desktop\\vocal2midi\\.worktrees\\v312-01\\.cache\\installed-runtime\\runtime\\python\\python.exe",
+      "version": "3.12.10",
+      "full_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+      "implementation": "CPython",
+      "compiler": "MSC v.1943 64 bit (AMD64)",
+      "architecture_bits": 64,
+      "platform": "win32",
+      "embedded_pth": true,
+      "embedded_pth_file": "C:\\Users\\LOCAL_USER\\Desktop\\vocal2midi\\.worktrees\\v312-01\\.cache\\installed-runtime\\runtime\\python\\python312._pth"
+    },
+    "pyside6": {
+      "version": "6.9.3",
+      "shiboken6": "6.9.3"
+    },
+    "qt": {
+      "version": "6.9.3"
+    },
+    "qt_platform": "unknown",
+    "qt_errors": [],
+    "machine": {
+      "cpu_physical_cores": 16,
+      "os_arch": "64-bit",
+      "os_version": "10.0.26300",
+      "os_caption": "Microsoft Windows 11 专业版",
+      "gpus": [
+        {
+          "adapter_ram_bytes": 536870912,
+          "driver_version": "32.0.21045.35002",
+          "name": "AMD Radeon(TM) 610M"
+        },
+        {
+          "adapter_ram_bytes": 4293918720,
+          "driver_version": "32.0.16.2140",
+          "name": "NVIDIA GeForce RTX 5060 Laptop GPU"
+        }
+      ],
+      "os_build": "26300",
+      "cpu_name": "AMD Ryzen 9 8940HX with Radeon Graphics",
+      "total_ram_bytes": 33520132096,
+      "cpu_logical_processors": 32
+    }
+  },
+  "budgets": {
+    "source": ".scratch/v3.1.2/spec.md#数值预算 + issues/01-packaged-baseline-and-harness.md",
+    "interaction_feedback_ms": 100.0,
+    "ui_thread_block": {
+      "p95_ms": 50.0,
+      "max_ms": 100.0,
+      "min_samples": 30,
+      "warmup_required": true
+    },
+    "state_switch_tiers": [
+      20,
+      200,
+      1000,
+      5000
+    ],
+    "bulk_add_tiers": [
+      200,
+      1000,
+      5000
+    ],
+    "progress_storm": {
+      "signals": 40000,
+      "timer_interval_ms": 10,
+      "p95_gap_ms": 50.0,
+      "max_gap_ms": 100.0
+    },
+    "exit_confirm": {
+      "max_close_call_ms": 100.0,
+      "post_return_min_ticks": 3,
+      "post_return_max_gap_ms": 100.0,
+      "max_blocking_notice_dialogs": 0
+    },
+    "real_e2e": {
+      "max_median_regression_pct": 5.0
+    }
+  },
+  "fixture": {
+    "path": "benchmarks/fixtures/e2e_short_speech.wav",
+    "bytes": 325438,
+    "sha256": "a6df8411ec0cbd072450ab90edf8f44209c5af6abad9baba2e96c93c86508475",
+    "origin": "Windows SAPI (System.Speech) Microsoft Zira Desktop TTS, 22.05kHz mono 16-bit PCM; spoken text: \"La la la, sing a simple melody for me. Hold each note, and let the music rise and fall.\"",
+    "format": {
+      "container": "WAV",
+      "channels": 1,
+      "sample_width_bytes": 2,
+      "sample_rate_hz": 22050,
+      "frames": 162696,
+      "duration_s": 7.378503
+    }
+  },
+  "conversion": {
+    "model": "htdemucs_ft",
+    "device_requested": "auto",
+    "device_resolved": "cuda",
+    "write_csv": true,
+    "overwrite": false,
+    "vocals_only": false,
+    "params": {
+      "onset_threshold": 0.5,
+      "frame_threshold": 0.3,
+      "min_note_length_ms": 50,
+      "f0_min": 70,
+      "f0_max": 900,
+      "pitch_hold_ms": 0,
+      "velocity_floor": 0.0,
+      "bend_range": 2,
+      "tempo": 120,
+      "quantize": "1/16",
+      "transpose": 0
+    },
+    "params_overrides": {
+      "quantize": "1/16"
+    },
+    "pipeline": "run_batch + PipelineDeps (real separation + real SwiftF0 transcription + real MIDI/CSV writes)"
+  },
+  "runs": [
+    {
+      "index": 0,
+      "started_at": "2026-12-17T09:39:55Z",
+      "elapsed_ms": 20967.684,
+      "result_elapsed_ms": 20969.0,
+      "ok": true,
+      "ok_count": 1,
+      "failed_count": 0,
+      "cancelled": false,
+      "item_status": "done",
+      "error": "",
+      "products": {
+        "vocals": {
+          "bytes": 1301612,
+          "sha256": "7ec5b5695dd4350bfdfa97eb17778ff6bb20dff10f19f288443beeba80fd7e03"
+        },
+        "midi": {
+          "bytes": 1055,
+          "sha256": "e859932d1248700d0563ddf48397a172342043f90571d872d199f237d35f0c5d"
+        },
+        "csv": {
+          "bytes": 1026,
+          "sha256": "85d07938d04c8712dde7fe433ac280053ccd25f3fc353a59e7efcd5ac9586d68"
+        }
+      }
+    },
+    {
+      "index": 1,
+      "started_at": "2026-12-17T09:40:16Z",
+      "elapsed_ms": 2914.518,
+      "result_elapsed_ms": 2906.0,
+      "ok": true,
+      "ok_count": 1,
+      "failed_count": 0,
+      "cancelled": false,
+      "item_status": "done",
+      "error": "",
+      "products": {
+        "vocals": {
+          "bytes": 1301612,
+          "sha256": "82052f324b82a7a648166f4b17064c59b789d16012dba2c9dd0672e4bab5fea6"
+        },
+        "midi": {
+          "bytes": 1055,
+          "sha256": "9847e3966bcbae516b92a6868982e5cf79a32f9628c5e99212c52c50d859d7fd"
+        },
+        "csv": {
+          "bytes": 1025,
+          "sha256": "1e447f7efad307ea70a2ac1f3a7db923f4dff035502f4918b6d7bbc35d4b950b"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "started_at": "2026-12-17T09:40:19Z",
+      "elapsed_ms": 3046.708,
+      "result_elapsed_ms": 3047.0,
+      "ok": true,
+      "ok_count": 1,
+      "failed_count": 0,
+      "cancelled": false,
+      "item_status": "done",
+      "error": "",
+      "products": {
+        "vocals": {
+          "bytes": 1301612,
+          "sha256": "d916161399d0055ab631fb9c0728a4ef6f91be8661ccfc2ffc128efc02a43f82"
+        },
+        "midi": {
+          "bytes": 1055,
+          "sha256": "4b651e83213d73435ba252e670747a4c0665280f6a41e31e628180c6d78ccd8e"
+        },
+        "csv": {
+          "bytes": 1026,
+          "sha256": "4c3eb4002ceddedff44324863043e84cecdeb235f0eaec8ebf61a09c542652c0"
+        }
+      }
+    },
+    {
+      "index": 3,
+      "started_at": "2026-12-17T09:40:22Z",
+      "elapsed_ms": 2894.454,
+      "result_elapsed_ms": 2890.0,
+      "ok": true,
+      "ok_count": 1,
+      "failed_count": 0,
+      "cancelled": false,
+      "item_status": "done",
+      "error": "",
+      "products": {
+        "vocals": {
+          "bytes": 1301612,
+          "sha256": "240c95058e33599f1e5cf8d8da6921969cbc825d98fdec6d7409e998c372c5f7"
+        },
+        "midi": {
+          "bytes": 1055,
+          "sha256": "93f5fd7c84c9bd90310ac58a798a64202edf1e89106292c21b30655bb8751b4d"
+        },
+        "csv": {
+          "bytes": 1024,
+          "sha256": "27fad14589b00f5019ff92855dcff56771faf280466a6034882acad6487318e5"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "started_at": "2026-12-17T09:40:25Z",
+      "elapsed_ms": 3111.14,
+      "result_elapsed_ms": 3110.0,
+      "ok": true,
+      "ok_count": 1,
+      "failed_count": 0,
+      "cancelled": false,
+      "item_status": "done",
+      "error": "",
+      "products": {
+        "vocals": {
+          "bytes": 1301612,
+          "sha256": "4afece2e6a8a7b05ddbbcfdd14b4eb8a82666186c8d26805e31e76f616824452"
+        },
+        "midi": {
+          "bytes": 1055,
+          "sha256": "ae2524b398bffdf8d0ca8ffceaf8372001e50770075d1a27df6ed8ca918afbf9"
+        },
+        "csv": {
+          "bytes": 1027,
+          "sha256": "4d911c640c4d996ecc8a85d47c8f8445ef7ce827ede9ba91d1c19f8d0081b013"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "run_count": 5,
+    "median_ms": 3046.708,
+    "min_ms": 2894.454,
+    "max_ms": 20967.684
+  },
+  "known_defects": [
+    {
+      "id": "v3.1.1-default-quantize-postprocess-nameerror",
+      "status": "open-existing-defect-recorded-not-fixed-in-ticket-01",
+      "summary": "v3.1.1 在默认 quantize='off' 且 SwiftF0 检出非空音符时，_apply_post_processing 的提前返回分支引用未定义变量 b，抛 NameError: name 'b' is not defined。",
+      "location": "src/vocal2midi/core/transcription.py:279 (_apply_post_processing, quantize='off' 分支)",
+      "conditions": [
+        "SwiftF0 经置信度与最短时长过滤后至少留下一个音符（events 非空）",
+        "TranscriptionParams.quantize == 'off'（产品默认值）"
+      ],
+      "why_e2e_uses_quantize_1_16": "显式传合法的 quantize='1/16' 会走量化分支，不进入抛 NameError 的提前返回；端到端基线因此能完整运行真实 htdemucs_ft 分离 + 真实 SwiftF0 转写 + 真实 MIDI/CSV 写出，得到可用于 5% 中位回退判断的成功耗时。该选择已由 lead 同意，并原样记录在 conversion.params。",
+      "disposition": "既有缺陷，仅记录与复现，留待单独确认/修复；工单 01 不修改产品代码、不扩围。",
+      "reproduce_function": "benchmarks.e2e.probe_default_quantize_defect",
+      "reproduction_result": {
+        "audio": "benchmarks/fixtures/e2e_short_speech.wav",
+        "params": {
+          "quantize": "off",
+          "note": "TranscriptionParams() 产品默认值"
+        },
+        "reproduced": true,
+        "exception_type": "NameError",
+        "exception_message": "name 'b' is not defined",
+        "traceback": "Traceback (most recent call last):\n  File \"<repo>\\benchmarks\\e2e.py\", line 99, in probe_default_quantize_defect\n    midi_path, events = transcription.transcribe_file(audio, out_mid, params)\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\src\\vocal2midi\\core\\transcription.py\", line 201, in transcribe_file\n    events = _apply_post_processing(events, params)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\src\\vocal2midi\\core\\transcription.py\", line 279, in _apply_post_processing\n    return [(s, e, p, a, b) for s, e, p, a, _, _ in shifted]\n                         ^\nNameError: name 'b' is not defined",
+        "events": null,
+        "out_midi_bytes": null
+      }
+    }
+  ]
+}

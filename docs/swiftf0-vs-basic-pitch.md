@@ -1,14 +1,10 @@
 # SwiftF0 vs basic-pitch：已分离人声轨上的实测对比
 
-测试对象：`out/Ayase - 幽霊東京_vocals.wav`（Demucs 分离，44.1 kHz 立体声，210.7 s）。
+测试对象：一段有权处理的本地研究用人声录音（Demucs 分离，44.1 kHz 立体声，210.7 s）。
 参照基准：librosa pYIN（独立第三方，不当作绝对真值）+ 谐波显著性裁判（完全不依赖参照）。
 统一口径：16 kHz / HOP=256（16 ms）/ 13167 帧 / f0 ∈ [70, 900] Hz。
 
-![同一段人声的逐帧音高：SwiftF0 连续轨迹 vs basic-pitch 半音台阶](swiftf0_vs_basicpitch_pitch.png)
-
-上面这张图就是最直观的差别：basic-pitch 的每个音符只能落在整半音的格子上（橙色方块），
-SwiftF0 给的是连续的 F0 曲线（蓝色），颤音、滑音、换音过程都在里面。
-图里 34 s 和 37.5 s 处 basic-pitch 还多出两个孤立的错误高音（G4、F4#）。
+历史逐帧音高轨迹只保存在本地，不在 v3.2.0 公开快照再分发。定性观察：SwiftF0 使用连续 F0 曲线，basic-pitch 的整半音网格可影响连续音高细节；以下保留聚合指标，不公开原录音或时序音高数据。
 
 ![音准误差累积分布 + 关键指标](swiftf0_vs_basicpitch_metrics.png)
 
@@ -139,5 +135,4 @@ SwiftF0 约 **1.9×** 快；若只算模型推理（都给 16 kHz 单声道）�
 .venv/Scripts/python.exe .tmp/verify_new_engine.py # 落地后的实现验收
 ```
 
-中间结果都在 `.tmp/bench_out/*_summary.json`；图见 `docs/swiftf0_vs_basicpitch_pitch.png`（定性）
-与 `docs/swiftf0_vs_basicpitch_metrics.png`（定量）。SwiftF0 已装进 `.venv`，不再需要 `PYTHONPATH`。
+中间结果都在 `.tmp/bench_out/*_summary.json`；逐帧图仅本地保留，公开聚合指标图见 `docs/swiftf0_vs_basicpitch_metrics.png`。SwiftF0 已装进 `.venv`，不再需要 `PYTHONPATH`。

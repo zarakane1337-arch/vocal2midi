@@ -157,6 +157,27 @@ def test_products_exist_is_false_when_nothing_recorded():
     assert QueueItem(path="a.mp3").products_exist() is False
 
 
+def test_products_exist_and_pickup_ignore_staging_and_partial_names(tmp_path):
+    from vocal2midi.core import names
+
+    staged = tmp_path / names.STAGING_DIRNAME / "attempt-1" / "song_vocals.mid"
+    staged.parent.mkdir(parents=True)
+    staged.write_bytes(b"mid")
+    partial = tmp_path / "song_vocals_notes.part.csv"
+    partial.write_bytes(b"start,end\n")
+    item = QueueItem(path="a.mp3")
+    item.mark_done(vocals_path=str(partial), midi_path=str(staged), csv_path=str(partial))
+
+    assert item.products == []
+    assert item.products_exist() is False
+
+    official = tmp_path / "song_vocals.mid"
+    official.write_bytes(b"real")
+    item.mark_done(midi_path=str(official), csv_path=str(staged))
+    assert item.products == [str(official)]
+    assert item.products_exist() is True
+
+
 # ---- 批次选取 ----------------------------------------------------------
 
 
@@ -312,3 +333,25 @@ def test_a_broken_elapsed_value_is_ignored():
     item = QueueItem.from_dict({"path": "a.mp3", "elapsed_s": "很久"})
     assert item is not None
     assert item.elapsed_s == 0.0
+
+
+def test_snapshot_row_matches_to_dict_and_carries_every_field():
+    from vocal2midi.core.queue import QUEUE_SNAPSHOT_FIELDS
+
+    item = QueueItem(
+        path="C:/music/song.mp3",
+        status="failed",
+        stem="song",
+        batch_dir="C:/out/batch",
+        vocals_path="C:/out/batch/song_vocals.wav",
+        midi_path="C:/out/batch/song_vocals.mid",
+        csv_path="C:/out/batch/song_vocals_notes.csv",
+        error="转写失败",
+        elapsed_s=12.3456,
+        stage="transcribe",
+    )
+    row = item.snapshot_row()
+    assert isinstance(row, tuple)
+    assert dict(zip(QUEUE_SNAPSHOT_FIELDS, row)) == item.to_dict()
+    assert row[QUEUE_SNAPSHOT_FIELDS.index("elapsed_s")] == "12.346"
+    assert row[QUEUE_SNAPSHOT_FIELDS.index("stage")] == "transcribe"

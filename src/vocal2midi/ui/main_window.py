@@ -19,8 +19,10 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import Future
 from html import escape
 from pathlib import Path
+from typing import Any, Callable
 
 from PySide6.QtCore import QObject, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QDragEnterEvent, QDropEvent, QKeySequence
@@ -76,9 +78,20 @@ class _PostBridge(QObject):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, settings: settings_mod.Settings | None = None) -> None:
+    def __init__(
+        self,
+        settings: settings_mod.Settings | None = None,
+        *,
+        settings_writer: settings_mod.SettingsWriter | None = None,
+        weights_downloader: Callable[..., bool] | None = None,
+        weights_ready: Callable[[], bool] | None = None,
+        weights_thread_factory: Callable[..., Any] | None = None,
+    ) -> None:
         super().__init__()
         self.settings = settings or settings_mod.Settings.load()
+        self._settings_writer = settings_writer or settings_mod.SettingsWriter()
+        writer = self._settings_writer
+        self.destroyed.connect(lambda *_args, _writer=writer: _writer.request_stop())
         # 环境自检要真的 import torch、导入失败时还要等 nvidia-smi（超时 15 秒），
         # 放在 __init__ 里会让首屏假死几秒。先占位，由后台线程补齐。
         self.report: environment.EnvironmentReport | None = None
@@ -86,6 +99,15 @@ class MainWindow(QMainWindow):
         self.worker: BatchWorker | None = None
         self._weights_thread: threading.Thread | None = None
         self._weights_cancel: threading.Event | None = None
+        # 权重下载的三个边界可由测试替换；生产默认仍是 core.weights 与 threading.Thread。
+        self._weights_downloader = weights_downloader
+        self._weights_ready_check = weights_ready
+        self._weights_thread_factory = weights_thread_factory
+        # 退出状态机：open → stopping（等批次与权重收尾）→ saving（落盘最新快照）→ closing。
+        self._exit_phase = "open"
+        self._cancelled_worker: object | None = None
+        self._import_status_previous: str | None = None
+        self._import_status_last: str | None = None
         self._bridge = _PostBridge(self)
         self._bridge.invoke.connect(self._run_posted)
         self.queue = Queue.from_dicts(self.settings.queue)
@@ -103,6 +125,9 @@ class MainWindow(QMainWindow):
         self._heartbeat = QTimer(self)
         self._heartbeat.setInterval(1000)
         self._heartbeat.timeout.connect(self._on_heartbeat)
+        self._exit_poll_timer = QTimer(self)
+        self._exit_poll_timer.setInterval(15)
+        self._exit_poll_timer.timeout.connect(self._maybe_continue_exit)
 
         self.theme = ThemeManager(QApplication.instance(), self)
         self.theme.apply(self.settings.theme)
@@ -225,6 +250,8 @@ class MainWindow(QMainWindow):
         self.queue_panel.errorRequested.connect(self._show_track_error)
         self.queue_panel.reconvertRequested.connect(self._reconvert_track)
         self.queue_panel.openBatchDirRequested.connect(self._open_batch_dir)
+        self.queue_panel.importProgress.connect(self._on_import_progress)
+        self.queue_panel.importFinished.connect(self._on_import_finished)
         card.body.addWidget(self.queue_panel)
 
         self.drop_hint = QLabel("把音频文件拖到窗口任意位置也可以", objectName="Faint")
@@ -471,8 +498,76 @@ class MainWindow(QMainWindow):
         s.window_height = max(640, self.height())
         return s
 
+    def persist_settings(self) -> Future:
+        """把当前设置取成不可变快照并交给后台保存，立即返回 Future。"""
+        queue_dicts, queue_rows = self.queue.to_dicts_and_rows()
+        self.settings.queue = queue_dicts
+        snapshot = settings_mod.SettingsSnapshot.capture(self.settings, queue_rows=queue_rows)
+        return self._settings_writer.submit(snapshot)
+
+    def flush_settings(self) -> Future:
+        """返回追平已提交最新设置的 Future；空闲时立即完成。"""
+        return self._settings_writer.flush()
+
+    def _worker_is_running(self) -> bool:
+        worker = self.worker
+        if worker is None:
+            return False
+        try:
+            return bool(worker.isRunning())
+        except RuntimeError:
+            return False
+
+    @staticmethod
+    def _thread_is_alive(thread) -> bool:
+        if thread is None:
+            return False
+        try:
+            return bool(thread.is_alive())
+        except (AttributeError, RuntimeError):
+            return False
+
+    def _cancel_worker_once(self) -> None:
+        worker = self.worker
+        if worker is None or worker is self._cancelled_worker:
+            return
+        self._cancelled_worker = worker
+        try:
+            worker.cancel()
+        except Exception:  # noqa: BLE001 - 退出不能因取消回调失败而崩溃
+            log.exception("向批次工作线程发送取消失败")
+
+    def _freeze_for_exit(self) -> None:
+        """停止接受编辑、加歌、拖放、取消与开始；只保留查看与重绘。"""
+        self.setAcceptDrops(False)
+        self.convert_button.setEnabled(False)
+        self.cancel_button.setEnabled(False)
+        for widget in (
+            self.theme_combo,
+            self.model_combo,
+            self.device_combo,
+            self.output_edit,
+            self.vocals_only_check,
+            self.overwrite_check,
+            self.csv_check,
+            self.custom_edit,
+            self.tabs,
+        ):
+            widget.setEnabled(False)
+        self.queue_panel.set_locked(True)
+        lock_for_exit = getattr(self.queue_panel, "lock_for_exit", None)
+        if callable(lock_for_exit):
+            lock_for_exit()
+
     def closeEvent(self, event) -> None:  # noqa: N802
-        if self.worker and self.worker.isRunning():
+        if self._exit_phase == "closing":
+            event.accept()
+            super().closeEvent(event)
+            return
+        if self._exit_phase != "open":
+            event.ignore()
+            return
+        if self._worker_is_running():
             reply = QMessageBox.question(
                 self,
                 "正在转换",
@@ -483,33 +578,88 @@ class MainWindow(QMainWindow):
             if reply != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
-            self.worker.cancel()
-            self.status_label.setText("正在停止当前曲目…")
-            # 转写这一步没法中途打断，硬等会卡住窗口；等不到就拒绝关闭，
-            # 否则 QThread 还活着而窗口先销毁，Qt 会直接 abort。
-            if not self.worker.wait(5000):
-                QMessageBox.information(
-                    self,
-                    "正在停止",
-                    "当前曲目还在收尾（转写无法中途打断），请稍候再退出。",
-                )
-                event.ignore()
-                return
-        weight_thread = self._weights_thread
-        if weight_thread is not None and weight_thread.is_alive():
-            if self._weights_cancel is not None:
-                self._weights_cancel.set()
-            weight_thread.join(timeout=5000)
-            if weight_thread.is_alive():
-                QMessageBox.information(
-                    self,
-                    "正在停止下载",
-                    "模型权重下载还在收尾，请稍候再退出。",
-                )
-                event.ignore()
-                return
-        self._collect_settings().save()
-        super().closeEvent(event)
+        self._begin_exit()
+        event.ignore()
+
+    def _begin_exit(self) -> None:
+        if self._exit_phase != "open":
+            return
+        self._exit_phase = "stopping"
+        self.status_label.setText("正在安全退出…")
+        self._stop_heartbeat()
+        self._freeze_for_exit()
+
+        cancel_imports = getattr(self.queue_panel, "cancel_pending_imports", None)
+        if callable(cancel_imports):
+            try:
+                cancel_imports()
+            except Exception:  # noqa: BLE001 - 退出路径不能因待导入取消失败而崩溃
+                log.exception("取消失败：无法停止待执行的批量导入")
+
+        if self._worker_is_running():
+            self._cancel_worker_once()
+        weights_thread = self._weights_thread
+        if self._thread_is_alive(weights_thread) and self._weights_cancel is not None:
+            self._weights_cancel.set()
+
+        worker = self.worker
+        finished = getattr(worker, "finished", None) if worker is not None else None
+        connect = getattr(finished, "connect", None)
+        if callable(connect):
+            try:
+                connect(self._on_exit_resource_changed)
+            except (RuntimeError, TypeError):
+                pass
+
+        if self._worker_is_running() or self._thread_is_alive(self._weights_thread):
+            self._exit_poll_timer.start()
+        else:
+            self._maybe_continue_exit()
+
+    def _on_exit_resource_changed(self, *_args: object) -> None:
+        self._maybe_continue_exit()
+
+    def _maybe_continue_exit(self) -> None:
+        if self._exit_phase != "stopping":
+            return
+        if self._worker_is_running() or self._thread_is_alive(self._weights_thread):
+            return
+        self._exit_poll_timer.stop()
+        if not self._thread_is_alive(self._weights_thread):
+            self._weights_thread = None
+            self._weights_cancel = None
+        self._begin_exit_save()
+
+    def _begin_exit_save(self) -> None:
+        if self._exit_phase != "stopping":
+            return
+        self._exit_phase = "saving"
+        try:
+            self._collect_settings()
+            future = self.persist_settings()
+            future.add_done_callback(lambda done: self._post(self._on_exit_save_done, done))
+        except Exception as exc:  # noqa: BLE001 - 保存/等待边界失败也必须自动关窗
+            log.warning("退出前保存设置失败，仍将关闭窗口：%s", exc)
+            self._exit_phase = "closing"
+            QTimer.singleShot(0, self._complete_exit_close)
+
+    def _on_exit_save_done(self, future) -> None:
+        if self._exit_phase != "saving":
+            return
+        try:
+            saved = future.result()
+        except Exception as exc:  # noqa: BLE001 - 失败按既有安全回退处理
+            log.warning("退出前设置保存失败，仍将关闭窗口：%s", exc)
+        else:
+            if not saved:
+                log.warning("退出前设置保存失败，仍将关闭窗口")
+        self._exit_phase = "closing"
+        QTimer.singleShot(0, self._complete_exit_close)
+
+    def _complete_exit_close(self) -> None:
+        if self._exit_phase != "closing":
+            return
+        self.close()
 
     # ==================================================================
     # 环境
@@ -578,6 +728,8 @@ class MainWindow(QMainWindow):
         announce: bool,
     ) -> None:
         self._probing = False
+        if self._exit_phase != "open":
+            return
         self.report = report
         self._apply_report()
         if announce:
@@ -590,6 +742,8 @@ class MainWindow(QMainWindow):
             self._check_environment_on_start()
 
     def _check_environment_on_start(self) -> None:
+        if self._exit_phase != "open":
+            return
         if self.report is None or self.report.deps_ready:
             return
         missing = "、".join(label for _m, label in self.report.missing[:4]) or "核心依赖"
@@ -604,9 +758,13 @@ class MainWindow(QMainWindow):
             self._open_dependency_dialog()
 
     def _recheck_environment(self) -> None:
+        if self._exit_phase != "open":
+            return
         self._probe_environment(announce=True)
 
     def _open_dependency_dialog(self) -> None:
+        if self._exit_phase != "open":
+            return
         # 把首屏那次自检的结果带进去：对话框里再 inspect() 一次就是重复的
         # 「import torch / 问 nvidia-smi」，白卡两秒。
         dialog = DependencyDialog(self, auto_start=False, report=self.report)
@@ -615,12 +773,15 @@ class MainWindow(QMainWindow):
             self._probe_environment()
 
     def _download_weights(self) -> None:
+        if self._exit_phase != "open":
+            return
         from ..core import weights
 
-        if self._weights_thread is not None and self._weights_thread.is_alive():
+        if self._thread_is_alive(self._weights_thread):
             QMessageBox.information(self, "模型权重", "权重正在下载，请等待当前任务完成。")
             return
-        if weights.weights_ready():
+        ready_check = self._weights_ready_check or weights.weights_ready
+        if ready_check():
             QMessageBox.information(self, "模型权重", f"权重已就绪：\n{weights.checkpoints_dir()}")
             return
         confirm = QMessageBox.question(
@@ -636,11 +797,12 @@ class MainWindow(QMainWindow):
         self.progress.setValue(0)
         self._weights_cancel = threading.Event()
         cancel_event = self._weights_cancel
+        downloader = self._weights_downloader or weights.ensure_weights
 
         def work() -> None:
             ok = False
             try:
-                ok = weights.ensure_weights(
+                ok = downloader(
                     on_progress=lambda frac, text: self._post(self._on_progress, frac, text),
                     on_log=lambda text: self._post(self._append_log, text),
                     cancel=cancel_event,
@@ -649,12 +811,21 @@ class MainWindow(QMainWindow):
                 log.exception("模型权重下载异常")
             self._post(self._on_weights_done, ok)
 
-        self._weights_thread = threading.Thread(target=work, name="weights-download", daemon=True)
+        factory = self._weights_thread_factory or threading.Thread
+        self._weights_thread = factory(target=work, name="weights-download", daemon=True)
         self._weights_thread.start()
 
     def _on_weights_done(self, ok: bool) -> None:
-        self._weights_thread = None
-        self._weights_cancel = None
+        if self._exit_phase != "open":
+            # 停止态不再改状态行、不再探测环境；等实际线程退出后继续退出。
+            self._maybe_continue_exit()
+            return
+        if not self._thread_is_alive(self._weights_thread):
+            self._weights_thread = None
+            self._weights_cancel = None
+        else:
+            # 回调可能先于线程体返回；稍后清理引用，期间退出检查仍能看到它。
+            QTimer.singleShot(5, self._clear_finished_weights_thread)
         self._probe_environment()
         if ok:
             self.progress.setValue(1000)
@@ -663,10 +834,21 @@ class MainWindow(QMainWindow):
             self.progress.setValue(0)
             self.status_label.setText("模型下载失败，可稍后重试")
 
+    def _clear_finished_weights_thread(self) -> None:
+        if self._exit_phase != "open":
+            return
+        if self._thread_is_alive(self._weights_thread):
+            QTimer.singleShot(5, self._clear_finished_weights_thread)
+            return
+        self._weights_thread = None
+        self._weights_cancel = None
+
     # ==================================================================
     # 交互
     # ==================================================================
     def _browse_files(self) -> None:
+        if self._exit_phase != "open":
+            return
         start_dir = ""
         if self.settings.recent_files:
             start_dir = str(Path(self.settings.recent_files[0]).parent)
@@ -676,25 +858,35 @@ class MainWindow(QMainWindow):
             self._remember(paths[-1])
 
     def _browse_output_dir(self) -> None:
+        if self._exit_phase != "open":
+            return
         start = self.output_edit.text().strip() or str(self.settings.resolved_output_dir())
         path = QFileDialog.getExistingDirectory(self, "选择输出目录", start)
         if path:
             self.output_edit.setText(path)
 
     def _remember(self, path: str) -> None:
+        if self._exit_phase != "open":
+            return
         self.settings.remember_file(path)
-        self.settings.save()
+        self.persist_settings()
 
     def _on_theme_changed(self) -> None:
+        if self._exit_phase != "open":
+            return
         mode = str(self.theme_combo.currentData())
         self.theme.apply(mode)
         self.settings.theme = mode
-        self.settings.save()
+        self.persist_settings()
 
     def _on_param_changed(self, _key: str, _value: object) -> None:
+        if self._exit_phase != "open":
+            return
         self._validate_custom_params()
 
     def _reset_params(self) -> None:
+        if self._exit_phase != "open":
+            return
         for row in self.params_rows.values():
             row.set_value(row.spec.default, emit=False)
         for row in self.choice_rows.values():
@@ -735,8 +927,11 @@ class MainWindow(QMainWindow):
         fn()
 
     def _update_convert_enabled(self) -> None:
+        if self._exit_phase != "open":
+            self.convert_button.setEnabled(False)
+            return
         pending = len(self.queue.pending_items())
-        running = bool(self.worker and self.worker.isRunning())
+        running = self._worker_is_running()
         # 队列非空就允许点：全部完成的情况下由点击弹窗告诉用户为什么没开始，
         # 比一个没有任何反馈的禁用按钮更容易理解。
         self.convert_button.setEnabled(self.queue.total > 0 and not running)
@@ -750,20 +945,49 @@ class MainWindow(QMainWindow):
             self.convert_button.setToolTip(f"将转换 {pending} 首曲目")
 
     def _on_queue_changed(self) -> None:
+        if self._exit_phase != "open":
+            self._update_convert_enabled()
+            return
         self._save_queue()
         self._update_convert_enabled()
 
+    def _on_import_progress(self, processed: int, total: int, waiting: int = 0) -> None:
+        if self._exit_phase != "open":
+            return
+        text = f"正在导入歌曲 {processed}/{total}…"
+        if waiting:
+            text += f"（另有 {waiting} 批等待）"
+        if self._import_status_previous is None:
+            self._import_status_previous = self.status_label.text()
+        elif (
+            self._import_status_last is not None
+            and self.status_label.text() != self._import_status_last
+        ):
+            # 导入期间批次自身更新了状态（如「正在取消…」）；收尾时恢复最新值。
+            self._import_status_previous = self.status_label.text()
+        self._import_status_last = text
+        self.status_label.setText(text)
+
+    def _on_import_finished(self) -> None:
+        previous = self._import_status_previous
+        last = self._import_status_last
+        self._import_status_previous = None
+        self._import_status_last = None
+        if self._exit_phase != "open":
+            return
+        if previous is not None and self.status_label.text() == last:
+            self.status_label.setText(previous)
+
     def _on_paths_rejected(self, rejected: list) -> None:
-        if not rejected:
+        if self._exit_phase != "open" or not rejected:
             return
         lines = [f"{Path(path).name or path}：{reason}" for path, reason in rejected[:6]]
         if len(rejected) > 6:
             lines.append(f"…共 {len(rejected)} 个未能加入")
         QMessageBox.warning(self, "部分文件未加入队列", "\n".join(lines))
 
-    def _save_queue(self) -> None:
-        self.settings.queue = self.queue.to_dicts()
-        self.settings.save()
+    def _save_queue(self) -> Future:
+        return self.persist_settings()
 
     # ==================================================================
     # 转换流程
@@ -797,7 +1021,9 @@ class MainWindow(QMainWindow):
         )
 
     def _on_convert_clicked(self) -> None:
-        if self.worker and self.worker.isRunning():
+        if self._exit_phase != "open":
+            return
+        if self._worker_is_running():
             return
 
         custom = param_registry.parse_custom_params(self.custom_edit.toPlainText())
@@ -854,6 +1080,7 @@ class MainWindow(QMainWindow):
         self.status_label.setText("准备开始…")
         self._set_running(True)
 
+        self._cancelled_worker = None
         self.worker = BatchWorker(items, options, parent=self)
         self.worker.progress.connect(self._on_progress)
         self.worker.trackProgress.connect(self._on_track_progress)
@@ -893,7 +1120,7 @@ class MainWindow(QMainWindow):
             return []
         for item in done:
             item.mark_pending()
-        self.queue_panel.refresh()
+        self.queue_panel.refresh_items(done)
         self._save_queue()
         return self.queue.pending_items()
 
@@ -902,12 +1129,14 @@ class MainWindow(QMainWindow):
 
         写回它自己的批次目录与主名，覆盖上一批产物；人声轨还在就直接复用。
         """
-        if self.worker and self.worker.isRunning():
+        if self._exit_phase != "open":
+            return
+        if self._worker_is_running():
             QMessageBox.information(self, "正在转换", "等当前批次结束后再重新转换这一首。")
             return
         others = [i for i in self.queue.pending_items() if i is not item]
         item.mark_pending()
-        self.queue_panel.refresh()
+        self.queue_panel.refresh_items([item])
         self._save_queue()
         if others:
             self._append_log(f"已把「{item.display_name}」放回待转换；点「开始转换」会连同其他待转换曲目一起跑")
@@ -916,7 +1145,12 @@ class MainWindow(QMainWindow):
         self._on_convert_clicked()
 
     def _on_track_changed(self, item: QueueItem) -> None:
-        self.queue_panel.refresh()
+        if not self.queue_panel.update_track(item):
+            self.queue_panel.sync_tracks()
+        if self._exit_phase != "open":
+            # 停止态仍把最终状态画到行上，但不落盘、不碰心跳或退出状态；
+            # 最终快照会在所有后台收尾后一次保存。
+            return
         self._save_queue()
         # 一首曲目「真开跑」了：计时从这里开始，而不是从批次开始。
         if item.track_status is TrackStatus.RUNNING:
@@ -930,15 +1164,19 @@ class MainWindow(QMainWindow):
         查看产物要碰磁盘，所以只在启动时和批次开始前各扫一次，不在每次刷新
         队列时做。
         """
+        if self._exit_phase != "open":
+            return 0
         downgraded = downgrade_missing_products(self.queue.items)
         if not downgraded:
             return 0
-        self.queue_panel.refresh()
+        self.queue_panel.refresh_items(downgraded)
         self._save_queue()
         self._append_log(f"{len(downgraded)} 首曲目的产物已不在，已退回待转换")
         return len(downgraded)
 
     def _verify_products_on_start(self) -> None:
+        if self._exit_phase != "open":
+            return
         if self._verify_products():
             self._update_convert_enabled()
 
@@ -954,6 +1192,9 @@ class MainWindow(QMainWindow):
         self._open_output_dir()
 
     def _set_running(self, running: bool) -> None:
+        if self._exit_phase != "open":
+            self._freeze_for_exit()
+            return
         self.cancel_button.setEnabled(running)
         self.queue_panel.set_locked(running)
         for widget in (
@@ -970,8 +1211,10 @@ class MainWindow(QMainWindow):
         self._update_convert_enabled()
 
     def _on_cancel_clicked(self) -> None:
-        if self.worker and self.worker.isRunning():
-            self.worker.cancel()
+        if self._exit_phase != "open":
+            return
+        if self._worker_is_running():
+            self._cancel_worker_once()
             self.status_label.setText("正在取消…")
             self.cancel_button.setEnabled(False)
 
@@ -992,6 +1235,8 @@ class MainWindow(QMainWindow):
         self._stall_reported = False
 
     def _on_track_progress(self, index: int, total: int, fraction: float, _text: str) -> None:
+        if self._exit_phase != "open":
+            return
         self._track_index = int(index)
         self._track_total = int(total)
         self._track_fraction = max(0.0, min(1.0, float(fraction)))
@@ -1003,6 +1248,8 @@ class MainWindow(QMainWindow):
         self._render_heartbeat(now)
 
     def _on_heartbeat(self) -> None:
+        if self._exit_phase != "open":
+            return
         if self._track_name is None or not (self.worker and self.worker.isRunning()):
             return
         self._render_heartbeat(time.monotonic())
@@ -1027,21 +1274,26 @@ class MainWindow(QMainWindow):
             )
 
     def _on_progress(self, fraction: float, text: str) -> None:
+        if self._exit_phase != "open":
+            return
         self.progress.setValue(int(max(0.0, min(1.0, fraction)) * 1000))
         # 有曲目在跑时状态行归心跳管；批次级的「第 N/M 首 · …」只当兜底。
         if self._track_name is None:
             self.status_label.setText(text)
 
     def _on_finished(self, result: BatchResult) -> None:
+        exiting = self._exit_phase != "open"
         self._stop_heartbeat()
         self._last_result = result
         self.progress.setValue(1000)
-        self.queue_panel.refresh()
-        self._save_queue()
+        self.queue_panel.sync_tracks()
+        if not exiting:
+            self._save_queue()
 
         # 规格要求汇总同时给出成功数与失败数，所以失败数为 0 也写出来。
         summary = f"成功 {result.ok_count} · 失败 {result.failed_count}"
-        self.status_label.setText(f"批次结束 · {summary} · 用时 {result.elapsed_s:.1f}s")
+        if not exiting:
+            self.status_label.setText(f"批次结束 · {summary} · 用时 {result.elapsed_s:.1f}s")
         self._append_log(f"批次结束：{summary}，用时 {result.elapsed_s:.1f}s")
 
         lines = [f"<b>{summary}</b>"]
@@ -1062,21 +1314,31 @@ class MainWindow(QMainWindow):
         self.result_label.setText("<br>".join(lines))
 
     def _on_failed(self, message: str) -> None:
+        exiting = self._exit_phase != "open"
         self._stop_heartbeat()
-        self.progress.setValue(0)
-        self.status_label.setText("批次失败")
+        if not exiting:
+            self.progress.setValue(0)
+            self.status_label.setText("批次失败")
         self._append_log("错误：" + message)
-        self.log_view.setVisible(True)
-        self.log_toggle.setChecked(True)
-        self.queue_panel.refresh()
-        self._save_queue()
-        QMessageBox.critical(self, "批次失败", message)
+        if not exiting:
+            self.log_view.setVisible(True)
+            self.log_toggle.setChecked(True)
+        self.queue_panel.sync_tracks()
+        if not exiting:
+            self._save_queue()
+            QMessageBox.critical(self, "批次失败", message)
 
     def _on_cancelled(self, result: BatchResult | None = None) -> None:
+        exiting = self._exit_phase != "open"
         self._stop_heartbeat()
-        self.queue_panel.refresh()
-        self._save_queue()
+        self.queue_panel.sync_tracks()
+        if not exiting:
+            self._save_queue()
         self._append_log("用户取消了批次")
+        if exiting:
+            if result is not None:
+                self._append_log(f"批次结束：{result.summary_text()}")
+            return
         # 取消不是错误：不弹窗，只把「已取消」与前后的成败数写清楚。
         if result is None:
             self.status_label.setText("已取消")
@@ -1088,6 +1350,9 @@ class MainWindow(QMainWindow):
         self.result_label.setText(f"<b>{escape(result.summary_text())}</b>")
 
     def _on_worker_finished(self) -> None:
+        if self._exit_phase != "open":
+            self._maybe_continue_exit()
+            return
         self._set_running(False)
         self._update_convert_enabled()
 
@@ -1110,8 +1375,8 @@ class MainWindow(QMainWindow):
 
     def _open_products(self, item: QueueItem) -> None:
         """双击/右键「打开产物」：优先开 MIDI，没有就开它所在目录。"""
-        for candidate in (item.midi_path, item.csv_path, item.vocals_path):
-            if candidate and Path(candidate).is_file():
+        for candidate in item.products:
+            if Path(candidate).is_file():
                 self._open_path(Path(candidate))
                 return
         if item.batch_dir:
@@ -1150,10 +1415,16 @@ class MainWindow(QMainWindow):
 
     # ---- 全局拖放 -------------------------------------------------------
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802
+        if self._exit_phase != "open":
+            event.ignore()
+            return
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802
+        if self._exit_phase != "open":
+            event.ignore()
+            return
         dropped = [url.toLocalFile() for url in event.mimeData().urls() if url.toLocalFile()]
         if not dropped:
             event.ignore()

@@ -1,0 +1,969 @@
+{
+  "schema": 1,
+  "kind": "deterministic",
+  "label": "v3.1.1-installed-baseline",
+  "recorded_at": "2026-12-17T08:28:24Z",
+  "notes": "确定性夹具：离屏 Qt；状态切换/批量加歌/进度洪峰/退出确认不依赖真实模型、网络或 GPU；取消场景使用真实 run_batch 与真实 PipelineDeps，仅替换模型转写调用。预算门槛来自规格，不从测量值回改。",
+  "product": {
+    "name": "vocal2midi",
+    "version": "3.1.1",
+    "source_path": "C:\\Users\\LOCAL_USER\\Desktop\\vocal2midi\\.worktrees\\v312-01\\.cache\\installed-runtime\\app",
+    "source_digest_sha256": "e7458768619c2fd7135795d87c87a5e7b3cde50335f727e798a9c6ab5ec1a908",
+    "source_digest_method": "sha256 over sorted posix relative paths of *.py files + NUL + LF-normalized file bytes + NUL (line endings and __pycache__ ignored)"
+  },
+  "installer": {
+    "file": "vocal2midi-3.1.1-setup.exe",
+    "path": "C:\\Users\\LOCAL_USER\\Desktop\\vocal2midi\\build\\installer\\vocal2midi-3.1.1-setup.exe",
+    "bytes": 11390384,
+    "sha256": "e921e08deae8ade831289b5a61c77a2e1a4e261a9d456592860c015ab1249f21"
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "system": "Windows",
+    "release": "11",
+    "machine_platform": "AMD64",
+    "runtime_note": "参考机未找到已安装的 v3.1.1 程序目录；将主工作树 build\\installer\\payload 原样复制到本 worktree 的 .cache\\installed-runtime（app/ + runtime/python/），未改主工作树 payload。使用复制出的原版内嵌解释器 runtime\\python\\python.exe 3.12.10 加载复制的打包应用源码 app\\vocal2midi；按安装器清单锁定版本把 PySide6-Essentials==6.9.3（shiboken6 6.9.3、Qt 6.9.3）安装到复制运行时的 Lib\\site-packages，原始 payload 运行时目录未安装任何包。因真实安装目录/冻结启动器不存在，采用工单 01 允许的等价方式：完全相同的安装运行时解释器 + 安装版 Qt 版本 + v3.1.1 应用源码。",
+    "python": {
+      "executable": "C:\\Users\\LOCAL_USER\\Desktop\\vocal2midi\\.worktrees\\v312-01\\.cache\\installed-runtime\\runtime\\python\\python.exe",
+      "version": "3.12.10",
+      "full_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+      "implementation": "CPython",
+      "compiler": "MSC v.1943 64 bit (AMD64)",
+      "architecture_bits": 64,
+      "platform": "win32",
+      "embedded_pth": true,
+      "embedded_pth_file": "C:\\Users\\LOCAL_USER\\Desktop\\vocal2midi\\.worktrees\\v312-01\\.cache\\installed-runtime\\runtime\\python\\python312._pth"
+    },
+    "pyside6": {
+      "version": "6.9.3",
+      "shiboken6": "6.9.3"
+    },
+    "qt": {
+      "version": "6.9.3"
+    },
+    "qt_platform": "offscreen",
+    "qt_errors": [],
+    "machine": {
+      "cpu_physical_cores": 16,
+      "os_arch": "64-bit",
+      "os_version": "10.0.26300",
+      "os_caption": "Microsoft Windows 11 Pro",
+      "gpus": [
+        {
+          "adapter_ram_bytes": 536870912,
+          "driver_version": "32.0.21045.35002",
+          "name": "AMD Radeon(TM) 610M"
+        },
+        {
+          "adapter_ram_bytes": 4293918720,
+          "driver_version": "32.0.16.2140",
+          "name": "NVIDIA GeForce RTX 5060 Laptop GPU"
+        }
+      ],
+      "os_build": "26300",
+      "cpu_name": "AMD Ryzen 9 8940HX with Radeon Graphics",
+      "total_ram_bytes": 33520132096,
+      "cpu_logical_processors": 32
+    }
+  },
+  "budgets": {
+    "source": ".scratch/v3.1.2/spec.md#数值预算 + issues/01-packaged-baseline-and-harness.md",
+    "interaction_feedback_ms": 100.0,
+    "ui_thread_block": {
+      "p95_ms": 50.0,
+      "max_ms": 100.0,
+      "min_samples": 30,
+      "warmup_required": true
+    },
+    "state_switch_tiers": [
+      20,
+      200,
+      1000,
+      5000
+    ],
+    "bulk_add_tiers": [
+      200,
+      1000,
+      5000
+    ],
+    "progress_storm": {
+      "signals": 40000,
+      "timer_interval_ms": 10,
+      "p95_gap_ms": 50.0,
+      "max_gap_ms": 100.0
+    },
+    "exit_confirm": {
+      "max_close_call_ms": 100.0,
+      "post_return_min_ticks": 3,
+      "post_return_max_gap_ms": 100.0,
+      "max_blocking_notice_dialogs": 0
+    },
+    "real_e2e": {
+      "max_median_regression_pct": 5.0
+    }
+  },
+  "scenarios": {
+    "state_switch": {
+      "description": "真实 MainWindow 与 QueuePanel，离屏 Qt；每档队列规模 N 从空队列设置构造窗口。预热后逐个样本用 QueueItem 的公开状态迁移改一首曲目（运行中/完成带用时/失败带阶段与原因/待转换），调用产品的曲目变更处理并推进事件循环；计时包含界面刷新与同步/触发的保存工作。行文本、计数标签在计时区外核对；最后等待最新队列落入设置文件。",
+      "tiers": [
+        {
+          "tracks": 20,
+          "warmup": 5,
+          "samples_ms": [
+            2.19,
+            1.446,
+            1.437,
+            1.396,
+            1.46,
+            1.579,
+            1.713,
+            1.292,
+            1.971,
+            2.056,
+            1.521,
+            1.446,
+            1.465,
+            1.472,
+            1.453,
+            1.314,
+            1.847,
+            1.4,
+            1.442,
+            1.403,
+            1.365,
+            1.593,
+            1.581,
+            1.31,
+            1.292,
+            1.259,
+            1.889,
+            1.448,
+            1.372,
+            1.397
+          ],
+          "sample_count": 30,
+          "summary": {
+            "n": 30,
+            "median_ms": 1.447,
+            "p95_ms": 2.056,
+            "max_ms": 2.19
+          },
+          "row_text_mismatches": 0,
+          "count_label_mismatches": 0,
+          "final_queue_persisted": true,
+          "persist_wait_ms": 5.793
+        },
+        {
+          "tracks": 200,
+          "warmup": 5,
+          "samples_ms": [
+            4.767,
+            5.008,
+            4.692,
+            4.944,
+            4.714,
+            4.534,
+            4.823,
+            5.586,
+            4.366,
+            4.79,
+            4.793,
+            4.678,
+            4.673,
+            4.591,
+            4.777,
+            4.73,
+            4.759,
+            4.976,
+            5.324,
+            4.914,
+            4.835,
+            4.722,
+            4.727,
+            4.653,
+            4.626,
+            4.764,
+            4.814,
+            4.919,
+            4.356,
+            4.435
+          ],
+          "sample_count": 30,
+          "summary": {
+            "n": 30,
+            "median_ms": 4.761,
+            "p95_ms": 5.324,
+            "max_ms": 5.586
+          },
+          "row_text_mismatches": 0,
+          "count_label_mismatches": 0,
+          "final_queue_persisted": true,
+          "persist_wait_ms": 6.616
+        },
+        {
+          "tracks": 1000,
+          "warmup": 5,
+          "samples_ms": [
+            21.247,
+            21.806,
+            21.334,
+            21.326,
+            19.242,
+            20.841,
+            20.918,
+            51.646,
+            21.362,
+            21.594,
+            21.253,
+            27.613,
+            20.398,
+            21.711,
+            22.484,
+            21.497,
+            20.046,
+            22.26,
+            22.367,
+            19.689,
+            21.222,
+            20.79,
+            21.688,
+            23.072,
+            22.333,
+            21.46,
+            21.718,
+            21.051,
+            26.525,
+            20.365
+          ],
+          "sample_count": 30,
+          "summary": {
+            "n": 30,
+            "median_ms": 21.411,
+            "p95_ms": 27.613,
+            "max_ms": 51.646
+          },
+          "row_text_mismatches": 0,
+          "count_label_mismatches": 0,
+          "final_queue_persisted": true,
+          "persist_wait_ms": 9.152
+        },
+        {
+          "tracks": 5000,
+          "warmup": 5,
+          "samples_ms": [
+            115.69,
+            106.171,
+            109.107,
+            105.807,
+            113.606,
+            105.717,
+            112.259,
+            106.354,
+            108.309,
+            111.633,
+            111.298,
+            115.919,
+            105.444,
+            124.786,
+            146.654,
+            123.396,
+            106.748,
+            106.414,
+            149.044,
+            125.845,
+            106.189,
+            106.008,
+            107.842,
+            143.637,
+            113.663,
+            105.958,
+            106.626,
+            113.195,
+            116.144,
+            108.851
+          ],
+          "sample_count": 30,
+          "summary": {
+            "n": 30,
+            "median_ms": 110.203,
+            "p95_ms": 146.654,
+            "max_ms": 149.044
+          },
+          "row_text_mismatches": 0,
+          "count_label_mismatches": 0,
+          "final_queue_persisted": true,
+          "persist_wait_ms": 20.292
+        }
+      ]
+    },
+    "bulk_add": {
+      "description": "真实 MainWindow 处于跑批状态（_set_running(True) 且注入可控假 worker），对空队列调用一次 QueuePanel.add_paths 加入 N 个真实存在的音频路径；10ms PreciseTimer 观察事件循环间隔与可见反馈（状态行/计数标签/列表行数/队列总数/进度条变化）。首反馈为触发后首次观察到可见反馈的时间；总耗时到全部路径被接受并反映到列表为止。",
+      "tiers": [
+        {
+          "tracks": 200,
+          "runs": [
+            {
+              "first_feedback_ms": 53.385,
+              "total_ms": 53.418,
+              "call_ms": 53.385,
+              "event_loop_gaps_ms": [
+                53.418
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 53.418,
+              "gap_max_ms": 53.418,
+              "progress_feedback_count": 1,
+              "accepted": 200,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 200,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 10.37,
+              "timed_out": false,
+              "error": null,
+              "index": 0
+            },
+            {
+              "first_feedback_ms": 45.808,
+              "total_ms": 45.824,
+              "call_ms": 45.808,
+              "event_loop_gaps_ms": [
+                45.824
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 45.824,
+              "gap_max_ms": 45.824,
+              "progress_feedback_count": 1,
+              "accepted": 200,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 200,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 8.754,
+              "timed_out": false,
+              "error": null,
+              "index": 1
+            },
+            {
+              "first_feedback_ms": 34.908,
+              "total_ms": 34.919,
+              "call_ms": 34.908,
+              "event_loop_gaps_ms": [
+                34.919
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 34.919,
+              "gap_max_ms": 34.919,
+              "progress_feedback_count": 1,
+              "accepted": 200,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 200,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 7.5,
+              "timed_out": false,
+              "error": null,
+              "index": 2
+            }
+          ],
+          "summary": {
+            "first_feedback_ms": {
+              "n": 3,
+              "median_ms": 45.808,
+              "p95_ms": 53.385,
+              "max_ms": 53.385
+            },
+            "total_ms": {
+              "n": 3,
+              "median_ms": 45.824,
+              "p95_ms": 53.418,
+              "max_ms": 53.418
+            },
+            "gap_p95_ms": {
+              "n": 3,
+              "median_ms": 45.824,
+              "p95_ms": 53.418,
+              "max_ms": 53.418
+            },
+            "gap_max_ms": {
+              "n": 3,
+              "median_ms": 45.824,
+              "p95_ms": 53.418,
+              "max_ms": 53.418
+            },
+            "progress_feedback_count": {
+              "n": 3,
+              "min": 1,
+              "max": 1
+            }
+          }
+        },
+        {
+          "tracks": 1000,
+          "runs": [
+            {
+              "first_feedback_ms": 174.962,
+              "total_ms": 174.977,
+              "call_ms": 174.962,
+              "event_loop_gaps_ms": [
+                174.977
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 174.977,
+              "gap_max_ms": 174.977,
+              "progress_feedback_count": 1,
+              "accepted": 1000,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 1000,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 11.151,
+              "timed_out": false,
+              "error": null,
+              "index": 0
+            },
+            {
+              "first_feedback_ms": 196.183,
+              "total_ms": 196.2,
+              "call_ms": 196.183,
+              "event_loop_gaps_ms": [
+                196.2
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 196.2,
+              "gap_max_ms": 196.2,
+              "progress_feedback_count": 1,
+              "accepted": 1000,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 1000,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 8.532,
+              "timed_out": false,
+              "error": null,
+              "index": 1
+            },
+            {
+              "first_feedback_ms": 242.997,
+              "total_ms": 243.019,
+              "call_ms": 242.997,
+              "event_loop_gaps_ms": [
+                243.019
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 243.019,
+              "gap_max_ms": 243.019,
+              "progress_feedback_count": 1,
+              "accepted": 1000,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 1000,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 12.319,
+              "timed_out": false,
+              "error": null,
+              "index": 2
+            }
+          ],
+          "summary": {
+            "first_feedback_ms": {
+              "n": 3,
+              "median_ms": 196.183,
+              "p95_ms": 242.997,
+              "max_ms": 242.997
+            },
+            "total_ms": {
+              "n": 3,
+              "median_ms": 196.2,
+              "p95_ms": 243.019,
+              "max_ms": 243.019
+            },
+            "gap_p95_ms": {
+              "n": 3,
+              "median_ms": 196.2,
+              "p95_ms": 243.019,
+              "max_ms": 243.019
+            },
+            "gap_max_ms": {
+              "n": 3,
+              "median_ms": 196.2,
+              "p95_ms": 243.019,
+              "max_ms": 243.019
+            },
+            "progress_feedback_count": {
+              "n": 3,
+              "min": 1,
+              "max": 1
+            }
+          }
+        },
+        {
+          "tracks": 5000,
+          "runs": [
+            {
+              "first_feedback_ms": 1119.847,
+              "total_ms": 1119.866,
+              "call_ms": 1119.847,
+              "event_loop_gaps_ms": [
+                1119.866
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 1119.866,
+              "gap_max_ms": 1119.866,
+              "progress_feedback_count": 1,
+              "accepted": 5000,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 5000,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 15.488,
+              "timed_out": false,
+              "error": null,
+              "index": 0
+            },
+            {
+              "first_feedback_ms": 903.806,
+              "total_ms": 903.84,
+              "call_ms": 903.806,
+              "event_loop_gaps_ms": [
+                903.84
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 903.84,
+              "gap_max_ms": 903.84,
+              "progress_feedback_count": 1,
+              "accepted": 5000,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 5000,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 17.225,
+              "timed_out": false,
+              "error": null,
+              "index": 1
+            },
+            {
+              "first_feedback_ms": 951.847,
+              "total_ms": 951.878,
+              "call_ms": 951.847,
+              "event_loop_gaps_ms": [
+                951.878
+              ],
+              "gap_sample_count": 1,
+              "gap_p95_ms": 951.878,
+              "gap_max_ms": 951.878,
+              "progress_feedback_count": 1,
+              "accepted": 5000,
+              "rejected": 0,
+              "rejected_reasons": [],
+              "order_matches": true,
+              "final_total": 5000,
+              "final_queue_persisted": true,
+              "persist_wait_ms": 15.728,
+              "timed_out": false,
+              "error": null,
+              "index": 2
+            }
+          ],
+          "summary": {
+            "first_feedback_ms": {
+              "n": 3,
+              "median_ms": 951.847,
+              "p95_ms": 1119.847,
+              "max_ms": 1119.847
+            },
+            "total_ms": {
+              "n": 3,
+              "median_ms": 951.878,
+              "p95_ms": 1119.866,
+              "max_ms": 1119.866
+            },
+            "gap_p95_ms": {
+              "n": 3,
+              "median_ms": 951.878,
+              "p95_ms": 1119.866,
+              "max_ms": 1119.866
+            },
+            "gap_max_ms": {
+              "n": 3,
+              "median_ms": 951.878,
+              "p95_ms": 1119.866,
+              "max_ms": 1119.866
+            },
+            "progress_feedback_count": {
+              "n": 3,
+              "min": 1,
+              "max": 1
+            }
+          }
+        }
+      ]
+    },
+    "progress_storm": {
+      "description": "真实 MainWindow 进入跑曲目状态（心跳/状态行在跑），由一个 QThread 连续向界面线程发送 40,000 个进度信号（20,000 次 progress + 20,000 次 trackProgress）；10ms PreciseTimer 采样事件循环间隔，统计 p95 与最大间隔。",
+      "runs": [
+        {
+          "index": 0,
+          "signals": 40000,
+          "emitted_pairs": 20000,
+          "signals_emitted": 40000,
+          "signals_delivered": 40000,
+          "elapsed_ms": 1024.787,
+          "timer_interval_ms": 10,
+          "timer_samples": 66,
+          "gaps_ms": [
+            42.612,
+            5.877,
+            14.923,
+            15.912,
+            15.515,
+            15.968,
+            15.445,
+            15.084,
+            0.643,
+            15.043,
+            15.901,
+            15.623,
+            15.513,
+            15.448,
+            15.509,
+            15.821,
+            15.538,
+            15.081,
+            15.616,
+            15.988,
+            14.846,
+            16.144,
+            15.483,
+            16.137,
+            15.677,
+            15.057,
+            16.057,
+            15.473,
+            14.811,
+            15.796,
+            15.388,
+            14.806,
+            16.048,
+            16.214,
+            15.318,
+            15.104,
+            15.514,
+            15.549,
+            15.042,
+            15.133,
+            16.009,
+            15.867,
+            15.491,
+            15.153,
+            15.458,
+            15.339,
+            16.334,
+            15.509,
+            16.2,
+            15.103,
+            16.123,
+            15.193,
+            15.749,
+            15.434,
+            15.32,
+            15.74,
+            16.432,
+            15.457,
+            15.635,
+            15.695,
+            15.789,
+            15.265,
+            15.359,
+            17.646,
+            13.993,
+            14.97
+          ],
+          "gap_p95_ms": 16.334,
+          "gap_max_ms": 42.612
+        },
+        {
+          "index": 1,
+          "signals": 40000,
+          "emitted_pairs": 20000,
+          "signals_emitted": 40000,
+          "signals_delivered": 40000,
+          "elapsed_ms": 1063.305,
+          "timer_interval_ms": 10,
+          "timer_samples": 66,
+          "gaps_ms": [
+            54.25,
+            5.931,
+            12.356,
+            14.43,
+            16.036,
+            14.113,
+            15.627,
+            16.417,
+            15.474,
+            15.968,
+            14.895,
+            15.323,
+            16.06,
+            14.963,
+            15.679,
+            15.902,
+            15.757,
+            14.995,
+            15.985,
+            15.631,
+            15.255,
+            16.238,
+            15.558,
+            17.225,
+            14.639,
+            16.342,
+            14.996,
+            16.008,
+            15.648,
+            15.746,
+            16.05,
+            15.316,
+            15.584,
+            16.215,
+            15.928,
+            15.968,
+            14.783,
+            16.301,
+            14.93,
+            16.174,
+            15.232,
+            16.962,
+            16.025,
+            14.409,
+            16.199,
+            15.41,
+            15.271,
+            16.404,
+            16.196,
+            15.874,
+            15.883,
+            15.868,
+            15.761,
+            14.624,
+            16.197,
+            14.907,
+            15.76,
+            16.466,
+            14.435,
+            20.331,
+            10.823,
+            16.246,
+            16.82,
+            14.383,
+            15.18,
+            15.693
+          ],
+          "gap_p95_ms": 16.962,
+          "gap_max_ms": 54.25
+        },
+        {
+          "index": 2,
+          "signals": 40000,
+          "emitted_pairs": 20000,
+          "signals_emitted": 40000,
+          "signals_delivered": 40000,
+          "elapsed_ms": 989.907,
+          "timer_interval_ms": 10,
+          "timer_samples": 61,
+          "gaps_ms": [
+            69.069,
+            9.134,
+            13.215,
+            15.362,
+            16.187,
+            14.663,
+            16.199,
+            16.263,
+            15.033,
+            15.118,
+            15.596,
+            15.206,
+            15.497,
+            15.233,
+            15.338,
+            15.887,
+            15.457,
+            15.449,
+            16.605,
+            14.371,
+            15.647,
+            16.131,
+            16.051,
+            15.34,
+            15.847,
+            15.055,
+            15.454,
+            15.959,
+            14.651,
+            16.448,
+            15.57,
+            15.788,
+            15.49,
+            16.125,
+            16.07,
+            15.231,
+            15.643,
+            15.078,
+            16.164,
+            15.798,
+            15.223,
+            14.991,
+            16.331,
+            14.746,
+            16.567,
+            15.464,
+            14.694,
+            15.74,
+            15.75,
+            15.514,
+            15.186,
+            15.563,
+            15.984,
+            14.682,
+            16.515,
+            15.841,
+            15.922,
+            16.405,
+            15.117,
+            15.308,
+            15.021
+          ],
+          "gap_p95_ms": 16.515,
+          "gap_max_ms": 69.069
+        }
+      ],
+      "summary": {
+        "gap_p95_ms": {
+          "n": 3,
+          "median": 16.515,
+          "min": 16.334,
+          "max": 16.962
+        },
+        "gap_max_ms": {
+          "n": 3,
+          "median": 54.25,
+          "min": 42.612,
+          "max": 69.069
+        },
+        "elapsed_ms": {
+          "n": 3,
+          "median": 1024.787,
+          "min": 989.907,
+          "max": 1063.305
+        }
+      }
+    },
+    "exit_confirm": {
+      "description": "真实 MainWindow（离屏 show）挂一个不响应 cancel 的假 QThread 作为批次工作线程，关闭消息框替换为返回 Yes/Ok 的确定性桩；调用窗口 close() 测量其阻塞时长、返回后窗口可见性、worker 是否仍在跑、状态文本与弹窗记录；随后在 worker 未结束时推进事件循环一段固定时间观察界面响应，再释放 worker，等待是否自动关窗并把最新队列写入设置文件。",
+      "runs": [
+        {
+          "index": 0,
+          "close_call_ms": 5003.595,
+          "visible_at_return": true,
+          "worker_running_at_return": true,
+          "status_at_return": "正在停止当前曲目…",
+          "dialogs": [
+            {
+              "kind": "question",
+              "title": "正在转换",
+              "text": "转换尚未完成，确定要退出吗？"
+            },
+            {
+              "kind": "information",
+              "title": "正在停止",
+              "text": "当前曲目还在收尾（转写无法中途打断），请稍候再退出。"
+            }
+          ],
+          "blocking_notice_dialogs": 1,
+          "worker_cancel_called": true,
+          "post_return_wait_ms": 200,
+          "post_return_ticks": 13,
+          "post_return_max_gap_ms": 5016.603,
+          "post_return_gaps_ms": [
+            5016.603,
+            11.84,
+            16.216,
+            15.296,
+            15.627,
+            15.61,
+            15.024,
+            15.466,
+            15.392,
+            15.919,
+            16.03,
+            14.931,
+            16.228
+          ],
+          "worker_released": true,
+          "auto_closed": false,
+          "auto_close_ms": null,
+          "settings_persisted": false,
+          "all_timer_gaps_ms": [
+            5016.603,
+            11.84,
+            16.216,
+            15.296,
+            15.627,
+            15.61,
+            15.024,
+            15.466,
+            15.392,
+            15.919,
+            16.03,
+            14.931,
+            16.228
+          ]
+        }
+      ]
+    },
+    "cancellation": {
+      "description": "真实 run_batch 与真实 PipelineDeps（不替换批次、命名、写出与提交逻辑）；仅把 transcription.transcribe_file 替换为写出目标 .mid 后立即置取消事件并返回的假模型，用真实临时文件系统观察取消生效后是否留下正式命名的 MIDI/CSV。",
+      "result": {
+        "description": "真实 run_batch 与真实 PipelineDeps（不替换批次、命名、写出与提交逻辑）；仅把 transcription.transcribe_file 替换为写出目标 .mid 后立即置取消事件并返回的假模型，用真实临时文件系统观察取消生效后是否留下正式命名的 MIDI/CSV。",
+        "cancelled": true,
+        "item_status": "pending",
+        "item_midi_path": "",
+        "item_csv_path": "",
+        "item_batch_dir": "20261217-162824",
+        "item_stem": "song",
+        "ok_count": 0,
+        "failed_count": 0,
+        "duration_ms": 0.0,
+        "model_call_count": 1,
+        "model_call_targets": [
+          "20261217-162824/song_vocals.mid"
+        ],
+        "formal_products_left": [
+          "20261217-162824/song_vocals.mid"
+        ],
+        "formal_midi_left": true,
+        "formal_csv_left": false,
+        "all_files_left": [
+          "20261217-162824/song_vocals.mid"
+        ],
+        "leftover_contents": [
+          {
+            "path": "20261217-162824/song_vocals.mid",
+            "bytes": 24,
+            "sha256": "8751c366158bb831c3f1140c6169690b2a7c5c0c2b47b876f127469de8fb2a49",
+            "preview": "MThd-fixture-formal-midi"
+          }
+        ]
+      }
+    }
+  }
+}

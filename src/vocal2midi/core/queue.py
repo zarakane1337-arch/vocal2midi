@@ -13,9 +13,25 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
+from . import names as product_names
 from .pipeline import AUDIO_EXTS
 
 log = logging.getLogger("vocal2midi.queue")
+
+# 曲目快照行的固定列顺序；与 `QueueItem.to_dict()` 的键及 `core.settings`
+# 中的序列化列顺序保持一致（设置快照用不可变元组避免在界面线程建 5000 个字典）。
+QUEUE_SNAPSHOT_FIELDS = (
+    "path",
+    "status",
+    "stem",
+    "batch_dir",
+    "vocals_path",
+    "midi_path",
+    "csv_path",
+    "error",
+    "stage",
+    "elapsed_s",
+)
 
 
 class TrackStatus(str, Enum):
@@ -86,7 +102,11 @@ class QueueItem:
 
     @property
     def products(self) -> list[str]:
-        return [p for p in (self.vocals_path, self.midi_path, self.csv_path) if p]
+        return [
+            p
+            for p in (self.vocals_path, self.midi_path, self.csv_path)
+            if p and not product_names.is_transient_path(p)
+        ]
 
     def products_exist(self) -> bool:
         """三个产物里凡是记了路径的，是否都还在磁盘上。
@@ -140,6 +160,12 @@ class QueueItem:
         payload = {name: str(getattr(self, name) or "") for name in self._TEXT_FIELDS}
         payload["elapsed_s"] = f"{max(0.0, float(self.elapsed_s)):.3f}"
         return payload
+
+    def snapshot_row(self) -> tuple[str, ...]:
+        """不可变行快照：所有值是字符串，顺序与 `to_dict()` / 保存文件一致。"""
+        payload = [str(getattr(self, name) or "") for name in self._TEXT_FIELDS]
+        payload.append(f"{max(0.0, float(self.elapsed_s)):.3f}")
+        return tuple(payload)
 
     @classmethod
     def from_dict(cls, payload: object) -> "QueueItem | None":
@@ -249,6 +275,16 @@ class Queue:
     # ---- 持久化 ---------------------------------------------------------
     def to_dicts(self) -> list[dict[str, str]]:
         return [item.to_dict() for item in self.items]
+
+    def to_dicts_and_rows(self) -> tuple[list[dict[str, str]], tuple[tuple[str, ...], ...]]:
+        """一次遍历同时产出旧 API 的字典列表与不可变快照行。"""
+        dicts: list[dict[str, str]] = []
+        rows: list[tuple[str, ...]] = []
+        for item in self.items:
+            row = item.snapshot_row()
+            rows.append(row)
+            dicts.append(dict(zip(QUEUE_SNAPSHOT_FIELDS, row)))
+        return dicts, tuple(rows)
 
     @classmethod
     def from_dicts(cls, payload: object) -> "Queue":

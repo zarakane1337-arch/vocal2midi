@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+import numpy as np
 
 
 def write_wav(path: Path, *, frames: int = 400, channels: int = 2, width: int = 2) -> Path:
@@ -941,3 +942,559 @@ def test_make_batch_dir_is_exclusive_under_concurrency(tmp_path):
     assert len(created) == 12
     assert len({path.name for path in created}) == 12
     assert len({path for path in created}) == 12
+
+
+# ---- 取消不能提交本次正式产物 -----------------------------------------
+
+
+@pytest.fixture()
+def quantized_options(tmp_path):
+    """仅这批真实 PipelineDeps 回归使用，避开基线未量化后处理缺陷。"""
+    return BatchOptions(
+        out_dir=tmp_path / "out",
+        params=TranscriptionParams(quantize="1/16"),
+    )
+
+
+class ModelHarness:
+    """只替换昂贵的模型推理；分离写出、转写后处理、文件格式都走真实实现。"""
+
+    def __init__(self, monkeypatch, cancel_event):
+        from swift_f0.core import PitchResult
+
+        from vocal2midi.core import separation, transcription
+
+        self.cancel = cancel_event
+        self.separate_calls = 0
+        self.infer_calls = 0
+        self.wav_level = 0.25
+        self.midi_hz = 220.0
+        self.on_separate_infer = None
+        self.on_transcribe_infer = None
+        self.on_after_midi_write = None
+        self.on_after_csv_write = None
+        self.midi_writes = []
+        self.csv_writes = []
+        harness = self
+
+        class Tensor:
+            def __init__(self, values):
+                self.values = values
+
+            def detach(self):
+                return self
+
+            def cpu(self):
+                return self
+
+            def numpy(self):
+                return self.values
+
+        class Separator:
+            samplerate = 8000
+
+            def separate_audio_file(self, path):
+                harness.separate_calls += 1
+                if harness.on_separate_infer is not None:
+                    harness.on_separate_infer()
+                samples = np.full((2, 2000), harness.wav_level, dtype=np.float32)
+                return path, {"vocals": Tensor(samples)}
+
+        class Detector:
+            def detect_file(self, path, fmin=None, fmax=None):
+                harness.infer_calls += 1
+                if harness.on_transcribe_infer is not None:
+                    harness.on_transcribe_infer()
+                n = 80
+                return PitchResult(
+                    np.arange(n, dtype=np.float64) * 0.016,
+                    np.full(n, harness.midi_hz, dtype=np.float32),
+                    np.full(n, 0.95, dtype=np.float32),
+                    np.full(n, -6.0, dtype=np.float32),
+                )
+
+        cache = separation.SeparatorCache(
+            loader=lambda _model, _device, _progress=None: separation.SeparatorSession(Separator())
+        )
+        self.deps = batch_mod.PipelineDeps(cache=cache)
+        monkeypatch.setattr(transcription, "_get_detector", lambda: Detector())
+
+        real_write_midi = transcription._write_midi
+
+        def write_midi(events, out_mid, track_name, params=None):
+            written = real_write_midi(events, out_mid, track_name, params)
+            harness.midi_writes.append(Path(written))
+            if harness.on_after_midi_write is not None:
+                harness.on_after_midi_write(written)
+            return written
+
+        monkeypatch.setattr(transcription, "_write_midi", write_midi)
+        real_write_csv = transcription.write_notes_csv
+
+        def write_csv(events, out_csv):
+            written = real_write_csv(events, out_csv)
+            harness.csv_writes.append(Path(written))
+            if harness.on_after_csv_write is not None:
+                harness.on_after_csv_write(written)
+            return written
+
+        monkeypatch.setattr(transcription, "write_notes_csv", write_csv)
+
+
+def test_cancelled_transcription_never_commits_formal_midi_or_csv(audio_files, quantized_options, monkeypatch):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+    harness.on_after_midi_write = lambda _path: harness.cancel.set()
+
+    result = run_batch([item], quantized_options, deps=harness.deps, cancel_event=harness.cancel)
+
+    batch_dir = Path(item.batch_dir)
+    formal_midi = midi_file(batch_dir, item.stem)
+    formal_csv = csv_file(batch_dir, item.stem)
+    assert result.cancelled is True
+    assert result.failed_count == 0
+    assert item.track_status is TrackStatus.PENDING
+    assert (item.vocals_path, item.midi_path, item.csv_path) == ("", "", "")
+    assert not formal_midi.exists()
+    assert not formal_csv.exists()
+    assert item.products_exist() is False
+
+
+def test_cancel_during_separation_keeps_complete_vocals_for_a_real_retry(audio_files, quantized_options, monkeypatch):
+    import csv
+
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+    harness.on_separate_infer = lambda: harness.cancel.set()
+
+    first = run_batch([item], quantized_options, deps=harness.deps, cancel_event=harness.cancel)
+
+    batch_dir = Path(item.batch_dir)
+    formal_vocals = Path(batch_mod.names.vocals_file(batch_dir, item.stem))
+    formal_midi = midi_file(batch_dir, item.stem)
+    formal_csv = csv_file(batch_dir, item.stem)
+    assert first.cancelled is True
+    assert first.failed_count == 0
+    assert item.track_status is TrackStatus.PENDING
+    assert item.products == []
+    assert harness.separate_calls == 1
+    assert harness.infer_calls == 0
+    assert formal_vocals.is_file()
+    assert batch_mod.separation.is_reusable_vocals(formal_vocals)
+    assert not formal_midi.exists()
+    assert not formal_csv.exists()
+
+    retry_cancel = threading.Event()
+    harness.cancel = retry_cancel
+    harness.on_separate_infer = None
+    harness.midi_hz = 330.0
+    retry = run_batch([item], quantized_options, deps=harness.deps, cancel_event=retry_cancel)
+
+    assert retry.cancelled is False
+    assert retry.ok_count == 1
+    assert item.track_status is TrackStatus.DONE
+    assert harness.separate_calls == 1
+    assert harness.infer_calls == 1
+    assert Path(item.vocals_path) == formal_vocals
+    assert Path(item.midi_path) == formal_midi
+    assert Path(item.csv_path) == formal_csv
+    with formal_csv.open(newline="", encoding="utf-8-sig") as handle:
+        notes = list(csv.DictReader(handle))
+    assert notes
+    assert float(notes[0]["pitch_midi"]) == pytest.approx(
+        batch_mod.transcription._hz_to_midi(330.0), abs=0.01
+    )
+
+
+def test_cancel_after_staging_csv_leaves_no_formal_or_half_written_products(audio_files, quantized_options, monkeypatch):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+    harness.on_after_csv_write = lambda _path: harness.cancel.set()
+
+    result = run_batch([item], quantized_options, deps=harness.deps, cancel_event=harness.cancel)
+
+    batch_dir = Path(item.batch_dir)
+    assert harness.midi_writes
+    assert harness.csv_writes
+    assert result.cancelled is True
+    assert result.failed_count == 0
+    assert item.track_status is TrackStatus.PENDING
+    assert item.products == []
+    assert not midi_file(batch_dir, item.stem).exists()
+    assert not csv_file(batch_dir, item.stem).exists()
+    assert list(batch_dir.rglob(f"{item.stem}_vocals.mid")) == []
+    assert list(batch_dir.rglob(f"{item.stem}_vocals_notes.csv")) == []
+
+
+def test_cancel_while_csv_write_is_interrupted_stays_cancel_not_failure(
+    audio_files, quantized_options, monkeypatch
+):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+
+    def interrupted_csv(_events, out_csv):
+        out_csv = Path(out_csv)
+        out_csv.parent.mkdir(parents=True, exist_ok=True)
+        out_csv.write_bytes(b"start_s,end_s\n0.000,0.3")
+        harness.cancel.set()
+        raise OSError("CSV 写到一半被打断")
+
+    monkeypatch.setattr(batch_mod.transcription, "write_notes_csv", interrupted_csv)
+
+    result = run_batch([item], quantized_options, deps=harness.deps, cancel_event=harness.cancel)
+
+    batch_dir = Path(item.batch_dir)
+    assert harness.midi_writes
+    assert result.cancelled is True
+    assert result.failed_count == 0
+    assert item.track_status is TrackStatus.PENDING
+    assert item.error == ""
+    assert item.products == []
+    assert not midi_file(batch_dir, item.stem).exists()
+    assert not csv_file(batch_dir, item.stem).exists()
+    assert list(batch_dir.rglob("*_vocals_notes.csv")) == []
+    assert list(batch_dir.rglob("*_vocals.mid")) == []
+
+
+def test_failure_after_staged_midi_never_publishes_it_and_retry_reuses_vocals(
+    audio_files, quantized_options, monkeypatch
+):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+
+    def fail_after_midi(_path):
+        raise OSError("MIDI 写出后失败")
+
+    harness.on_after_midi_write = fail_after_midi
+
+    failed = run_batch([item], quantized_options, deps=harness.deps)
+
+    batch_dir = Path(item.batch_dir)
+    formal_vocals = batch_mod.names.vocals_file(batch_dir, item.stem)
+    assert failed.cancelled is False
+    assert failed.failed_count == 1
+    assert item.track_status is TrackStatus.FAILED
+    assert item.stage == "transcribe"
+    assert "MIDI 写出后失败" in item.error
+    assert item.products == []
+    assert not midi_file(batch_dir, item.stem).exists()
+    assert not csv_file(batch_dir, item.stem).exists()
+    assert list(batch_dir.rglob("*_vocals.mid")) == []
+    assert formal_vocals.is_file()
+    assert batch_mod.separation.is_reusable_vocals(formal_vocals)
+
+    harness.on_after_midi_write = None
+    harness.midi_hz = 330.0
+    retried = run_batch([item], quantized_options, deps=harness.deps)
+
+    assert retried.ok_count == 1
+    assert retried.failed_count == 0
+    assert item.track_status is TrackStatus.DONE
+    assert harness.separate_calls == 1
+    assert harness.infer_calls == 2
+    assert Path(item.vocals_path) == formal_vocals
+    assert midi_file(batch_dir, item.stem).is_file()
+    assert csv_file(batch_dir, item.stem).is_file()
+
+
+def test_real_cancel_on_second_track_keeps_first_commits_and_skips_the_rest(
+    audio_files, quantized_options, monkeypatch
+):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    items = audio_files("a.mp3", "b.mp3", "c.mp3")
+
+    def cancel_on_second_midi(_path):
+        if harness.infer_calls == 2:
+            harness.cancel.set()
+
+    harness.on_after_midi_write = cancel_on_second_midi
+
+    result = run_batch(items, quantized_options, deps=harness.deps, cancel_event=harness.cancel)
+
+    assert result.cancelled is True
+    assert result.ok_count == 1
+    assert result.failed_count == 0
+    assert result.remaining == 2
+    assert [item.track_status for item in items] == [
+        TrackStatus.DONE,
+        TrackStatus.PENDING,
+        TrackStatus.PENDING,
+    ]
+    assert harness.separate_calls == 2
+    assert harness.infer_calls == 2
+    first_dir = Path(items[0].batch_dir)
+    assert items[0].products_exist() is True
+    assert Path(items[0].midi_path).name.endswith("_vocals.mid")
+    assert not midi_file(first_dir, items[1].stem).exists()
+    assert not csv_file(first_dir, items[1].stem).exists()
+    assert items[1].products == []
+    assert items[2].products == []
+    assert items[2].batch_dir == ""
+
+
+@pytest.mark.parametrize("overwrite", [True, False])
+def test_reconvert_cancel_preserves_every_old_product_and_success_replaces_with_new(
+    audio_files, quantized_options, monkeypatch, overwrite
+):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+    first = run_batch([item], quantized_options, deps=harness.deps)
+    assert first.ok_count == 1
+    batch_dir = Path(item.batch_dir)
+    formal = {
+        "vocals": Path(item.vocals_path),
+        "midi": Path(item.midi_path),
+        "csv": Path(item.csv_path),
+    }
+    old_bytes = {name: path.read_bytes() for name, path in formal.items()}
+    assert all(old_bytes.values())
+
+    item.mark_pending()
+    run_options = BatchOptions(
+        out_dir=quantized_options.out_dir,
+        overwrite=overwrite,
+        params=quantized_options.params,
+    )
+    harness.wav_level = 0.6
+    harness.midi_hz = 330.0
+    cancel = threading.Event()
+    harness.cancel = cancel
+    harness.on_after_midi_write = lambda _path: cancel.set()
+
+    interrupted = run_batch([item], run_options, deps=harness.deps, cancel_event=cancel)
+
+    assert interrupted.cancelled is True
+    assert interrupted.failed_count == 0
+    assert item.track_status is TrackStatus.PENDING
+    assert item.products == []
+    assert {name: path.read_bytes() for name, path in formal.items()} == old_bytes
+    assert harness.separate_calls == (2 if overwrite else 1)
+
+    retry_cancel = threading.Event()
+    harness.cancel = retry_cancel
+    harness.on_after_midi_write = None
+    retried = run_batch([item], run_options, deps=harness.deps, cancel_event=retry_cancel)
+
+    assert retried.cancelled is False
+    assert retried.ok_count == 1
+    assert item.track_status is TrackStatus.DONE
+    assert item.products == [str(formal[name]) for name in ("vocals", "midi", "csv")]
+    assert harness.separate_calls == (3 if overwrite else 1)
+    new_bytes = {name: path.read_bytes() for name, path in formal.items()}
+    if overwrite:
+        assert all(new_bytes[name] != old_bytes[name] for name in old_bytes)
+    else:
+        assert new_bytes["vocals"] == old_bytes["vocals"]
+        assert new_bytes["midi"] != old_bytes["midi"]
+        assert new_bytes["csv"] != old_bytes["csv"]
+    assert old_bytes["midi"] != new_bytes["midi"]
+    assert f"{round(batch_mod.transcription._hz_to_midi(harness.midi_hz), 2)}" in new_bytes["csv"].decode("utf-8-sig")
+
+
+def test_failure_while_replacing_old_products_rolls_back_all_and_can_be_retried(
+    audio_files, quantized_options, monkeypatch
+):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+    assert run_batch([item], quantized_options, deps=harness.deps).ok_count == 1
+    formal = {
+        "vocals": Path(item.vocals_path),
+        "midi": Path(item.midi_path),
+        "csv": Path(item.csv_path),
+    }
+    old_bytes = {name: path.read_bytes() for name, path in formal.items()}
+    item.mark_pending()
+    run_options = BatchOptions(
+        out_dir=quantized_options.out_dir,
+        overwrite=True,
+        params=quantized_options.params,
+    )
+    harness.wav_level = 0.6
+    harness.midi_hz = 330.0
+
+    real_replace = batch_mod.outputs.os.replace
+    injected = False
+
+    def fail_one_csv_replacement(source, target):
+        nonlocal injected
+        source, target = Path(source), Path(target)
+        if not injected and target == formal["csv"] and source.parent.name.startswith("attempt-"):
+            injected = True
+            raise OSError("磁盘写入失败（注入）")
+        return real_replace(source, target)
+
+    monkeypatch.setattr(batch_mod.outputs.os, "replace", fail_one_csv_replacement)
+
+    failed = run_batch([item], run_options, deps=harness.deps)
+
+    assert injected is True
+    assert failed.cancelled is False
+    assert failed.failed_count == 1
+    assert item.track_status is TrackStatus.FAILED
+    assert item.stage == "write"
+    assert "磁盘写入失败（注入）" in item.error
+    assert {name: path.read_bytes() for name, path in formal.items()} == old_bytes
+    batch_dir = Path(item.batch_dir)
+    assert list(batch_dir.rglob("*.mid")) == [formal["midi"]]
+    assert list(batch_dir.rglob("*.csv")) == [formal["csv"]]
+    assert list(batch_dir.rglob("*.wav")) == [formal["vocals"]]
+
+    item.mark_pending()
+    retried = run_batch([item], run_options, deps=harness.deps)
+
+    assert retried.ok_count == 1
+    assert item.track_status is TrackStatus.DONE
+    new_bytes = {name: path.read_bytes() for name, path in formal.items()}
+    assert all(new_bytes[name] != old_bytes[name] for name in old_bytes)
+
+
+def test_cleanup_failure_does_not_change_cancel_consistency_or_block_retry(
+    audio_files, quantized_options, monkeypatch
+):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+
+    def busy_cleanup(*_args, **_kwargs):
+        raise PermissionError("暂存文件正被占用")
+
+    monkeypatch.setattr(batch_mod.outputs.shutil, "rmtree", busy_cleanup)
+    harness.on_after_midi_write = lambda _path: harness.cancel.set()
+
+    cancelled = run_batch([item], quantized_options, deps=harness.deps, cancel_event=harness.cancel)
+
+    batch_dir = Path(item.batch_dir)
+    formal_midi = midi_file(batch_dir, item.stem)
+    formal_csv = csv_file(batch_dir, item.stem)
+    assert cancelled.cancelled is True
+    assert cancelled.failed_count == 0
+    assert item.track_status is TrackStatus.PENDING
+    assert item.products == []
+    assert item.products_exist() is False
+    assert not formal_midi.exists()
+    assert not formal_csv.exists()
+    leftover = list((batch_dir / batch_mod.names.STAGING_DIRNAME).rglob("*_vocals.mid"))
+    assert leftover, "本次暂存的半成品应还在私有暂存目录里，且不影响正式目录"
+    assert all(batch_mod.names.is_transient_path(p) for p in leftover)
+
+    retry_cancel = threading.Event()
+    harness.cancel = retry_cancel
+    harness.on_after_midi_write = None
+    harness.midi_hz = 330.0
+    retried = run_batch([item], quantized_options, deps=harness.deps, cancel_event=retry_cancel)
+
+    assert retried.ok_count == 1
+    assert item.track_status is TrackStatus.DONE
+    assert item.products_exist() is True
+    assert formal_midi.is_file() and formal_csv.is_file()
+    assert all(batch_mod.names.STAGING_DIRNAME not in product for product in item.products)
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_cancel_during_final_group_commit_rolls_back_and_never_marks_done(
+    audio_files, quantized_options, monkeypatch, existing
+):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+    old_bytes = {}
+    if existing:
+        assert run_batch([item], quantized_options, deps=harness.deps).ok_count == 1
+        formal = {
+            "vocals": Path(item.vocals_path),
+            "midi": Path(item.midi_path),
+            "csv": Path(item.csv_path),
+        }
+        old_bytes = {name: path.read_bytes() for name, path in formal.items()}
+        item.mark_pending()
+        run_options = BatchOptions(
+            out_dir=quantized_options.out_dir,
+            overwrite=True,
+            params=quantized_options.params,
+        )
+    else:
+        run_options = quantized_options
+    harness.wav_level = 0.6
+    harness.midi_hz = 330.0
+    cancel = threading.Event()
+    harness.cancel = cancel
+    real_replace = batch_mod.outputs.os.replace
+    injected = False
+
+    def cancel_after_midi_lands(source, target):
+        nonlocal injected
+        source, target = Path(source), Path(target)
+        result = real_replace(source, target)
+        if (
+            not injected
+            and source.parent.name.startswith("attempt-")
+            and target.name == f"{item.stem}_vocals.mid"
+        ):
+            injected = True
+            cancel.set()
+        return result
+
+    monkeypatch.setattr(batch_mod.outputs.os, "replace", cancel_after_midi_lands)
+
+    interrupted = run_batch([item], run_options, deps=harness.deps, cancel_event=cancel)
+
+    assert injected is True
+    assert interrupted.cancelled is True
+    assert interrupted.failed_count == 0
+    assert item.track_status is TrackStatus.PENDING
+    assert item.products == []
+    batch_dir = Path(item.batch_dir)
+    formal = {
+        "vocals": Path(batch_mod.names.vocals_file(batch_dir, item.stem)),
+        "midi": midi_file(batch_dir, item.stem),
+        "csv": csv_file(batch_dir, item.stem),
+    }
+    if existing:
+        assert {name: path.read_bytes() for name, path in formal.items()} == old_bytes
+    else:
+        assert not formal["midi"].exists()
+        assert not formal["csv"].exists()
+        assert formal["vocals"].is_file()
+        assert batch_mod.separation.is_reusable_vocals(formal["vocals"])
+
+    retry_cancel = threading.Event()
+    harness.cancel = retry_cancel
+    retried = run_batch([item], run_options, deps=harness.deps, cancel_event=retry_cancel)
+
+    assert retried.cancelled is False
+    assert retried.ok_count == 1
+    assert item.track_status is TrackStatus.DONE
+    assert all(path.is_file() for path in formal.values())
+    assert harness.infer_calls == (3 if existing else 2)
+    if existing:
+        assert all(formal[name].read_bytes() != old_bytes[name] for name in old_bytes)
+    else:
+        assert harness.separate_calls == 1
+
+
+def test_temp_files_are_never_reused_or_treated_as_formal_products(audio_files, quantized_options, monkeypatch):
+    harness = ModelHarness(monkeypatch, threading.Event())
+    (item,) = audio_files("song.mp3")
+    batch_dir = make_batch_dir(quantized_options.out_dir)
+    item.batch_dir = str(batch_dir)
+    item.stem = "song"
+    staged_root = batch_dir / batch_mod.names.STAGING_DIRNAME / "from-an-old-run"
+    staged_root.mkdir(parents=True)
+    staged_vocals = write_wav(staged_root / "song_vocals.wav")
+    part_vocals = write_wav(batch_dir / "song_vocals.part.wav")
+    assert batch_mod.separation.is_reusable_vocals(staged_vocals) is False
+    assert batch_mod.separation.is_reusable_vocals(part_vocals) is False
+
+    result = run_batch([item], quantized_options, deps=harness.deps)
+
+    assert result.ok_count == 1
+    assert harness.separate_calls == 1
+    assert harness.infer_calls == 1
+    assert item.track_status is TrackStatus.DONE
+    assert item.stem == "song"
+    assert item.batch_dir == str(batch_dir)
+    assert item.products == [
+        str(batch_mod.names.vocals_file(batch_dir, "song")),
+        str(midi_file(batch_dir, "song")),
+        str(csv_file(batch_dir, "song")),
+    ]
+    assert item.products_exist() is True
+    assert all(not batch_mod.names.is_transient_path(path) for path in item.products)

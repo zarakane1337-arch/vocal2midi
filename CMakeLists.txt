@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.21)
+project(VOCAL2MIDI VERSION 3.2.0 LANGUAGES CXX)
+option(V2M_BUILD_DESKTOP "Build the native Qt desktop application" ON)
+include(CTest)
+add_subdirectory(native)

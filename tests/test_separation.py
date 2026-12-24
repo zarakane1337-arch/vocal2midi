@@ -116,6 +116,19 @@ def test_is_reusable_vocals_rejects_bytes_that_are_not_a_wav(tmp_path):
     assert separation.is_reusable_vocals(target) is False
 
 
+def test_reuse_rejects_complete_wavs_inside_staging_or_with_partial_names(tmp_path):
+    from vocal2midi.core import names
+
+    staged = tmp_path / names.STAGING_DIRNAME / "attempt" / "song_vocals.wav"
+    staged.parent.mkdir(parents=True)
+    write_wav(staged)
+    partial = write_wav(tmp_path / "song_vocals.part.wav")
+    assert separation.wav_is_complete(staged) is True
+    assert separation.wav_is_complete(partial) is True
+    assert separation.is_reusable_vocals(staged) is False
+    assert separation.is_reusable_vocals(partial) is False
+
+
 def test_wav_is_complete_never_raises_on_a_missing_file(tmp_path):
     assert separation.wav_is_complete(tmp_path / "missing.wav") is False
 

@@ -1,0 +1,27 @@
+vocal2midi 基准对比（deterministic）
+基线：v3.1.1-installed-baseline  →  候选：v3.1.2-installed-windows11
+状态切换   20 首：中位 1.45 → 0.24 ms（-83.6%），p95 2.06 → 0.48 ms
+状态切换  200 首：中位 4.76 → 0.68 ms（-85.7%），p95 5.32 → 1.17 ms
+状态切换 1000 首：中位 21.41 → 2.14 ms（-90.0%），p95 27.61 → 4.30 ms
+状态切换 5000 首：中位 110.20 → 10.37 ms（-90.6%），p95 146.65 → 21.52 ms
+跑批中加歌  200 首：首反馈 53.38 → 0.10 ms，总耗时中位 45.82 → 38.80 ms，最大间隔 53.42 → 12.74 ms
+跑批中加歌 1000 首：首反馈 243.00 → 0.12 ms，总耗时中位 196.20 → 238.44 ms，最大间隔 243.02 → 17.44 ms
+跑批中加歌 5000 首：首反馈 1119.85 → 0.38 ms，总耗时中位 951.88 → 1183.00 ms，最大间隔 1119.87 → 19.28 ms
+进度洪峰 40,000 信号：p95 间隔 16.96 → 12.86 ms，最大间隔 69.07 → 53.50 ms
+退出确认阻塞：[5003.595] → [0.48] ms；自动关闭：[False] → [True]
+取消后正式产物残留：['20261217-162824/song_vocals.mid'] → []
+基线预算评估：FAIL（79 项检查，12 项未达标）
+  FAIL state_switch[5000].p95_ms: 实测 146.65，要求 le 50.0
+  FAIL state_switch[5000].max_ms: 实测 149.04，要求 le 100.0
+  FAIL bulk_add[1000].first_feedback_ms: 实测 243.00，要求 le 100.0
+  FAIL bulk_add[1000].gap_max_ms: 实测 243.02，要求 le 100.0
+  FAIL bulk_add[5000].first_feedback_ms: 实测 1119.85，要求 le 100.0
+  FAIL bulk_add[5000].gap_max_ms: 实测 1119.87，要求 le 100.0
+  FAIL exit_confirm[0].close_call_ms: 实测 5003.60，要求 le 100.0
+  FAIL exit_confirm[0].blocking_notice_dialogs: 实测 1，要求 eq 0
+  FAIL exit_confirm[0].post_return_max_gap_ms: 实测 5016.60，要求 le 100.0
+  FAIL exit_confirm[0].auto_closed: 实测 false，要求 true True
+  FAIL exit_confirm[0].settings_persisted: 实测 false，要求 true True
+  FAIL cancellation.formal_products_left: 实测 ['20261217-162824/song_vocals.mid']，要求 empty []
+候选预算评估：PASS（79 项检查，0 项未达标）
+对比结果 JSON：benchmarks\records\v3.1.2-installed-windows11-compare.json
