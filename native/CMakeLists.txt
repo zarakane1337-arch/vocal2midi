@@ -91,12 +91,75 @@ if(V2M_BUILD_DESKTOP)
     target_compile_options(VOCAL2MIDI PRIVATE /utf-8)
   endif()
   add_dependencies(VOCAL2MIDI vocal2midi_native)
+
+  # A CMake build tree is also used by the desktop CTest entries below.  Keep
+  # it runnable without requiring the user to unpack a separate release
+  # bundle: deploy the Qt runtime and platform plugins beside VOCAL2MIDI.exe
+  # after every build.  The release packagers still produce their own
+  # allow-listed payload; this is only a developer/test convenience.
+  find_program(V2M_WINDEPLOYQT
+    NAMES windeployqt-qt6 windeployqt windeployqt6
+    HINTS "${QT_HOST_BINS}" "${QT6_INSTALL_PREFIX}/bin")
+  if(V2M_WINDEPLOYQT)
+    add_custom_command(TARGET VOCAL2MIDI POST_BUILD
+      COMMAND "${V2M_WINDEPLOYQT}" --no-translations
+              "$<TARGET_FILE:VOCAL2MIDI>"
+      COMMENT "Deploying Qt runtime for the native desktop build"
+      VERBATIM)
+  else()
+    message(WARNING "windeployqt was not found; desktop build will need Qt DLLs on PATH")
+  endif()
+
+  # The MSYS2/UCRT Qt package keeps ICU, Brotli, FreeType and similar runtime
+  # DLLs in the same bin directory as Qt6*.dll.  windeployqt does not always
+  # copy these transitive dependencies (for example libicuin78.dll), so copy
+  # the package's DLL set beside the executable as a developer build runtime.
+  # This is deliberately limited to *.dll; no Qt tools or other executables
+  # are copied into the build tree.
+  file(GLOB V2M_QT_RUNTIME_DLLS "${QT6_INSTALL_PREFIX}/bin/*.dll")
+  foreach(V2M_QT_RUNTIME_DLL IN LISTS V2M_QT_RUNTIME_DLLS)
+    add_custom_command(TARGET VOCAL2MIDI POST_BUILD
+      COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+              "${V2M_QT_RUNTIME_DLL}"
+              "$<TARGET_FILE_DIR:VOCAL2MIDI>"
+      VERBATIM)
+  endforeach()
+
+  # windeployqt only copies plugins it detects as needed by the executable.
+  # The tests intentionally use the offscreen platform, so make that plugin
+  # explicit as well.  Qt's package layout differs between MSYS2 and the
+  # official SDK, hence both common plugin roots are searched.
+  find_file(V2M_QWINDOWS_PLUGIN qwindows.dll
+    PATHS "${QT6_INSTALL_PREFIX}/plugins/platforms"
+          "${QT6_INSTALL_PREFIX}/share/qt6/plugins/platforms"
+    NO_DEFAULT_PATH)
+  find_file(V2M_QOFFSCREEN_PLUGIN qoffscreen.dll
+    PATHS "${QT6_INSTALL_PREFIX}/plugins/platforms"
+          "${QT6_INSTALL_PREFIX}/share/qt6/plugins/platforms"
+    NO_DEFAULT_PATH)
+  foreach(V2M_PLATFORM_PLUGIN IN ITEMS V2M_QWINDOWS_PLUGIN V2M_QOFFSCREEN_PLUGIN)
+    if(${V2M_PLATFORM_PLUGIN})
+      add_custom_command(TARGET VOCAL2MIDI POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E make_directory
+                "$<TARGET_FILE_DIR:VOCAL2MIDI>/plugins/platforms"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${${V2M_PLATFORM_PLUGIN}}"
+                "$<TARGET_FILE_DIR:VOCAL2MIDI>/plugins/platforms"
+        VERBATIM)
+    endif()
+  endforeach()
+  file(GENERATE
+    OUTPUT "$<TARGET_FILE_DIR:VOCAL2MIDI>/qt.conf"
+    CONTENT "[Paths]\nPlugins=plugins\n")
+
   if(BUILD_TESTING)
     add_test(NAME desktop_smoke COMMAND VOCAL2MIDI --ui-smoke -platform offscreen)
     add_test(NAME desktop_queue COMMAND VOCAL2MIDI --queue-smoke -platform offscreen)
     add_executable(desktop_window_checks tests/desktop_window.cpp gui/runner.cpp)
     target_link_libraries(desktop_window_checks PRIVATE Qt6::Widgets)
-    add_dependencies(desktop_window_checks vocal2midi_native)
+    # Build the GUI first so its post-build Qt deployment also prepares this
+    # target's shared output directory when the check is built directly.
+    add_dependencies(desktop_window_checks vocal2midi_native VOCAL2MIDI)
     if(MSVC)
       target_compile_options(desktop_window_checks PRIVATE /utf-8)
     endif()

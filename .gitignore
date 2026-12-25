@@ -99,3 +99,8 @@ docs/pr/
 
 # Local time-series pitch plot from the historical recording; do not redistribute.
 /docs/swiftf0_vs_basicpitch_pitch.png
+
+# >>> clear >>>
+# Local pytest cache
+/.pytest_cache/
+# <<< clear <<<
