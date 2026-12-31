@@ -5,8 +5,26 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [3.2.1] - Windows x64 纯 CPU 版（2026-12-31）
+
+### 发布收口与清理
+
+- 继续使用 Qt 6 / C++ 原生桌面和原生 CLI；旧 Python 产品运行链（`src/vocal2midi/`、根 `requirements.txt`、`pytest.ini`）及失效的旧 Python 测试/基准（`tests/`、`benchmarks/`）已从主工作树清理，默认构建、核心 CTest 和便携/安装器 payload 均不依赖 Python。
+- 舍弃 CUDA 路径：实测重复矩阵显示 CUDA 慢于 CPU 约 3.4～5.1 倍且 MIDI/CSV/WAV 不字节等价；本版已从 C++ 引擎、Qt 界面、CMake 与打包脚本中移除 CUDA 代码与打包配置，聚焦纯 Windows x64 CPU 体验。
+- 版本号、CMake 工程、GUI 版本资源、Inno Setup 安装器和源码/第三方发布文件名统一更新为 `3.2.1`。
+- 新增 `VOCAL2MIDI-v3.2.1-UMXL-Windows-x64-setup.exe` 安装器：安装前自动检测本机 Microsoft Visual C++ v14 x64（≥14.30）运行库，缺少或版本过旧时提示并带进度条从微软官方地址自动下载、提权静默安装。
+
+### 验收与限制
+
+- 无 Python MinGW 构建、核心 CTest 9/9（含 `desktop_smoke`、`desktop_queue`）、授权音频端到端转换、便携包、对应源码包、应用源码包及 `setup.exe` 安装器校验均已记录于 `docs/release-acceptance-v3.2.1.md`。
+- 独立干净 Windows 安装未执行；发布页需同时提供安装器、便携包、源码包、第三方对应源码/许可材料和 SHA-256 清单。
+
 
 ## [3.2.0] - Windows x64 CPU 版（2026-12-24）
+
+> **运行链迁移声明**：从 v3.2.0 起，当前用户入口是 Qt/C++ 原生桌面程序和原生
+> CLI。旧 Python/PySide6 启动、pip 安装和自动权重下载流程仅保留在历史版本记录中，
+> 不适用于当前版本；Python 仅用于开发、模型导出、打包/审查和显式辅助测试。
 
 ### 桌面转换流程
 
@@ -34,11 +52,19 @@
 - 核对实际 Qt 6.10.1-2 与间接依赖 28 个 DLL / 插件哈希，附 19 个官方签名精确历史 MSYS2 对应源码归档及匹配构建配方；独立 FFmpeg 对应签名源、配置及完整许可，UMX-L CC BY-NC-SA 全文、模型署名，新增关于／许可入口和替换说明。便携、第三方对应源码、MIT 应用源码三件配套发行。
 - 精简解码器八首既有本地回归均成功：旧／新解码与人声 PCM16 最大差 1 LSB；4180→4182 音符，4169 个 ±50ms 同音高匹配（旧音符 99.74%），不宣称 MIDI 字节一致。
 
+### GPU provider 探测与安全回退
+
+- 原生 CLI 新增 `--providers` 诊断，直接列出旁加载 ONNX Runtime 的实际 execution providers，不加载模型也不修改默认 CPU 行为。
+- CUDA 严格模式在 provider 缺失时给出可操作错误和实际 provider 列表；自动模式仅在明确记录原因后回退 CPU。CPU 构建不伪称 GPU 可用，GPU provider 与 CUDA/cuDNN 运行库留待 V3.2.1 单独打包、实机验证。
+
 ### 验收与限制
 
 - Windows x64 Release / CTest 13/13（无跳过）。涵盖真实 Qt 窗口启动、队列失败/重试/排序/恢复、三种格式的静音解码、取消、损坏文件、数值与 CLI 回归。
 - 旧 Demucs 私有便携包历史回归在仅保留 Windows 系统 PATH 的环境中，直接处理授权本地 MP3，用时约 123 秒，得到 667 个音符；MIDI、CSV、分离人声 WAV 均与此前同机 alt2 验收基线字节一致。该单曲测试不代表普遍准确率。
-- 旧固定窗口严格数值检查仍为 alt2 18/21，实验 blocked-fma 20/21；未把后者设为默认。v3.2.0 仅随包 CPU ORT；GPU 版计划 v3.2.1、尚未实机验收。维护者同意不以独立干净 Windows 验收为本次发布门禁，本次并未实测；带 Demucs 权重的完整包只能留作本地验收。旧 Python 源码暂留作对照，不进新包。
+- 旧固定窗口严格数值检查仍为 alt2 18/21，实验 blocked-fma 20/21；未把后者设为默认。v3.2.0 仅随包 CPU ORT；GPU 版计划 v3.2.1、尚未实机验收。维护者同意不以独立干净 Windows 验收为本次发布门禁，本次并未实测；带 Demucs 权重的完整包只能留作本地验收。旧 Python 产品运行链已从主工作树移除；历史 release notes 和 SPEC-006 备份仅供迁移审查，不进新包。
+
+> **以下版本节为历史记录（不适用于当前版本）**：v3.1.2 及更早版本仍可能提及
+> Python/PySide6、pip 或旧安装器流程，仅用于历史查询和迁移审查。
 
 ## [3.1.2] - 2026-12-17
 

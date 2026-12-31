@@ -26,10 +26,10 @@ def main():
         for f in (ROOT/rel).iterdir():
             if f.is_file() and f.suffix in extensions: files.append(f)
     files += [ROOT/"docs"/"legacy-v3.1-desktop.md",
-              ROOT/"docs"/"release-notes"/"v3.2.0-redistribution-audit.md",
-              ROOT/"docs"/"release-notes"/"v3.2.0-umxl.md",
-              ROOT/"docs"/"release-notes"/"v3.2.0-third-party-sources.md",
-              ROOT/"docs"/"release-notes"/"v3.2.0.md",
+              ROOT/"docs"/"release-notes"/"v3.2.1-redistribution-audit.md",
+              ROOT/"docs"/"release-notes"/"v3.2.1-umxl.md",
+              ROOT/"docs"/"release-notes"/"v3.2.1-third-party-sources.md",
+              ROOT/"docs"/"release-notes"/"v3.2.1.md",
               ROOT/"docs"/"pull-requests"/"native-onnx.md",ROOT/"docs"/"pull-requests"/"native-onnx-title.txt"]
     files=sorted(set(files))
     for f in files:
@@ -37,7 +37,7 @@ def main():
             raise RuntimeError("Unexpected file type or location: "+str(f))
     with zipfile.ZipFile(dest,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
         for f in files:
-            z.write(f,"VOCAL2MIDI-3.2.0-source/"+f.relative_to(ROOT).as_posix())
+            z.write(f,"VOCAL2MIDI-3.2.1-source/"+f.relative_to(ROOT).as_posix())
     with zipfile.ZipFile(dest) as z:
         assert z.testzip() is None
         assert len(z.namelist())==len(files)

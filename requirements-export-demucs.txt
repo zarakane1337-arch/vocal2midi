@@ -1,0 +1,8 @@
+# native/tools/export_demucs.py 及其 check/probe/diagnose 脚本。
+# 仅用于从已授权的 Demucs checkpoint 导出/检查 ONNX，不是产品运行时。
+torch
+demucs==4.1.0
+einops
+onnx
+onnxruntime>=1.19
+numpy>=1.26

@@ -35,19 +35,26 @@ static void publish(const fs::path& dir, const std::vector<v2m::Note>& notes,
 int wmain(int argc, wchar_t** argv) {
     const std::wstring mode = argc > 1 ? argv[1] : L"";
     const bool probe = mode == L"--probe";
+    const bool providers = mode == L"--providers";
     const bool mix = mode == L"--mix" || mode == L"--umxl";
+    if (providers) {
+        if (argc != 2) { std::cerr << "Usage: vocal2midi_native --providers\n"; return 2; }
+        try { std::cout << v2m::ort_provider_report() << '\n'; return 0; }
+        catch (const std::exception& e) { std::cerr << "Provider query failed: " << e.what() << '\n'; return 1; }
+    }
     const int positional=probe ? 3 : mix ? 6 : 4;
     if (argc < positional || (argc-positional)%2 || (probe && argc!=3)) {
         std::cerr << "Usage: vocal2midi_native MODEL.onnx VOCALS.wav NEW_OUTPUT_DIR\n"
                      "       vocal2midi_native --probe MODEL.onnx\n"
+                     "       vocal2midi_native --providers\n"
                      "       vocal2midi_native --umxl UMXL.onnx SWIFT.onnx MIX.wav NEW_OUTPUT_DIR\n"
                      "       vocal2midi_native --mix DEMUCS.onnx SWIFT.onnx MIX.wav NEW_OUTPUT_DIR [--backend umxl|demucs]\n"
-                     "         MIX.wav must be 44.1 kHz mono or stereo. Options: --fmin, --fmax, --confidence, --hold-ms, --min-ms, --velocity-floor, --transpose, --quantize (0/4/8/16/32), --tempo, --bend-range, --device cpu|cuda|auto; --umxl-threads 1..16.\n";
+                     "         MIX.wav must be 44.1 kHz mono or stereo. Options: --fmin, --fmax, --confidence, --hold-ms, --min-ms, --velocity-floor, --transpose, --quantize (0/4/8/16/32), --tempo, --bend-range, --device cpu; --umxl-threads 1..16.\n";
         return 2;
     }
     try {
         v2m::Options opts;
-        int device=0, threads=0;
+        int threads=0;
         bool umxl=mode==L"--umxl";
         for (int i=positional;i<argc;i+=2) {
             const std::wstring k=argv[i], v=argv[i+1];
@@ -57,8 +64,8 @@ int wmain(int argc, wchar_t** argv) {
                 umxl=v==L"umxl";continue;
             }
             if(k==L"--device") {
-                if(v!=L"cuda" && v!=L"cpu" && v!=L"auto") throw std::invalid_argument("device must be cpu, cuda or auto");
-                device=v==L"cuda" ? 1 : v==L"auto" ? 2 : 0; continue;
+                if(v!=L"cpu") throw std::invalid_argument("This CPU-only build only supports --device cpu");
+                continue;
             }
             size_t used=0; const double x=std::stod(v,&used);
             auto range=[&](double lo,double hi,bool integer=false){
@@ -92,12 +99,12 @@ int wmain(int argc, wchar_t** argv) {
             auto input = umxl ? v2m::read_stereo(argv[4],v2m::umxl_max_frames()) : v2m::read_stereo(argv[4]);
             if (input.empty()) throw std::runtime_error("Mix WAV contains no samples");
             if(umxl){
-                separated=v2m::separate_umxl(std::move(input),argv[2],device,threads);
+                separated=v2m::separate_umxl(std::move(input),argv[2],threads);
                 // Use precisely the PCM16 material that will be published, matching the validated
                 // UMXL experimental route rather than silently switching to float transcription.
                 v2m::quantize_stereo_pcm16(separated);
             }else{
-            v2m::VocalModel separator(argv[2],device);
+            v2m::VocalModel separator(argv[2]);
             size_t windowIndex=0, total=1+(input.size()/2-1)/257985;
             // The experimental CLI uses a deterministic pass without Demucs's random shift.
             separated = v2m::separate(input, [&](const std::vector<float>& window) {
@@ -110,7 +117,7 @@ int wmain(int argc, wchar_t** argv) {
             audio = probe ? std::vector<float>(16000, 0.f) : v2m::read_wav(argv[2]);
         }
         std::cerr<<"stage:transcribe\n";
-        const auto frames = v2m::infer(model, audio, opts.fmin, opts.fmax, device);
+        const auto frames = v2m::infer(model, audio, opts.fmin, opts.fmax);
         if (frames.size() != std::max<std::size_t>(1, audio.size() / 256))
             throw std::runtime_error("Unexpected SwiftF0 frame count");
         auto notes = v2m::segment(frames,opts);

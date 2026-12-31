@@ -21,7 +21,7 @@ struct Window final: QMainWindow {
     bool dirty=false;
     QListWidget* list=new QListWidget;
     QLineEdit *out,*swift,*umxl,*demucs,*ffmpeg;
-    QComboBox *mode=new QComboBox,*backend=new QComboBox,*device=new QComboBox,*grid=new QComboBox;
+    QComboBox *mode=new QComboBox,*backend=new QComboBox,*grid=new QComboBox;
     QDoubleSpinBox *lo,*hi,*conf,*hold,*minMs,*velocity;
     QSpinBox *transpose,*tempo,*bend;
     QLabel *progress=new QLabel;
@@ -31,7 +31,7 @@ struct Window final: QMainWindow {
     QListWidgetItem* item=nullptr;
     enum{File=Qt::UserRole,State,Detail};
     explicit Window(){
-        setWindowTitle(QStringLiteral("VOCAL2MIDI 3.2.0 · 原生转写"));resize(900,700);setAcceptDrops(true);
+        setWindowTitle(QStringLiteral("VOCAL2MIDI 3.2.1 · 原生转写"));resize(900,700);setAcceptDrops(true);
         auto central=new QWidget;setCentralWidget(central);auto page=new QVBoxLayout(central);
         auto headline=new QHBoxLayout;page->addLayout(headline);
         auto title=new QLabel(QStringLiteral("<h2>VOCAL2MIDI</h2>"));headline->addWidget(title);headline->addStretch();
@@ -98,7 +98,6 @@ struct Window final: QMainWindow {
             connect(box,&QComboBox::currentIndexChanged,this,[this,k=QString(key)](int v){settings.setValue(k,v);});};
         combo(mode,"mode",QStringLiteral("输入类型"),{QStringLiteral("混音：先分离人声"),QStringLiteral("纯人声：直接转写")});
         combo(backend,"backendV1",QStringLiteral("混音分离后端"),{QStringLiteral("UMX-L（快速、默认）"),QStringLiteral("Demucs（研究兼容）")});
-        combo(device,"device",QStringLiteral("推理设备"),{"CPU",QStringLiteral("CUDA（需要 GPU 版 ORT）"),QStringLiteral("自动（CUDA 不可用则 CPU）")});
         auto modelFields=[this]{
             const bool mix=mode->currentIndex()==0;
             backend->setEnabled(mix);
@@ -181,7 +180,7 @@ struct Window final: QMainWindow {
         flag("--fmin",lo->value());flag("--fmax",hi->value());flag("--confidence",conf->value());
         flag("--hold-ms",hold->value());flag("--min-ms",minMs->value());flag("--velocity-floor",velocity->value());
         flag("--tempo",tempo->value());flag("--transpose",transpose->value());flag("--bend-range",bend->value());
-        const int q[]={0,4,8,16,32};flag("--quantize",q[grid->currentIndex()]);o.flags<<"--device"<<(device->currentIndex()==1?"cuda":device->currentIndex()==2?"auto":"cpu");
+        const int q[]={0,4,8,16,32};flag("--quantize",q[grid->currentIndex()]);o.flags<<"--device"<<"cpu";
         runner.start(item->data(File).toString(),o);
     }
     void closeEvent(QCloseEvent* e) override {
@@ -205,7 +204,7 @@ struct Window final: QMainWindow {
 }
 int main(int argc,char**argv){
     QApplication app(argc,argv);
-    app.setOrganizationName("VOCAL2MIDI");app.setApplicationName("VOCAL2MIDI Native");app.setApplicationVersion("3.2.0");
+    app.setOrganizationName("VOCAL2MIDI");app.setApplicationName("VOCAL2MIDI Native");app.setApplicationVersion("3.2.1");
     auto args=app.arguments();
     if(args.size()==2 && args[1]=="--queue-smoke"){
         QTemporaryDir tmp;if(!tmp.isValid())return 2;

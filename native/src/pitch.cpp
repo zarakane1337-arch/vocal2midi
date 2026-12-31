@@ -95,7 +95,7 @@ void* frame_data(const Runtime& rt, OrtValue* value, size_t expected, ONNXTensor
 }
 }  // namespace
 
-std::vector<Frame> infer(const fs::path& model, const std::vector<float>& audio, float fmin, float fmax, int device) {
+std::vector<Frame> infer(const fs::path& model, const std::vector<float>& audio, float fmin, float fmax) {
     constexpr float model_min = 46.875f;
     constexpr float model_max = 2093.75f;
     if (std::isnan(fmin) || std::isnan(fmax)) throw std::invalid_argument("Pitch bounds cannot be NaN");
@@ -115,7 +115,7 @@ std::vector<Frame> infer(const fs::path& model, const std::vector<float>& audio,
     rt.check(api.CreateEnv(ORT_LOGGING_LEVEL_WARNING, "vocal2midi", &raw_env));
     const std::unique_ptr<OrtEnv, decltype(api.ReleaseEnv)> env(raw_env, api.ReleaseEnv);
     const std::unique_ptr<OrtSession,decltype(api.ReleaseSession)> session(
-        new_session(api,env.get(),model,device,[](OrtSessionOptions*){}),api.ReleaseSession);
+        new_session(api,env.get(),model,[](OrtSessionOptions*){}),api.ReleaseSession);
     OrtMemoryInfo* raw_memory = nullptr;
     rt.check(api.CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &raw_memory));
     const std::unique_ptr<OrtMemoryInfo, decltype(api.ReleaseMemoryInfo)> memory(raw_memory, api.ReleaseMemoryInfo);

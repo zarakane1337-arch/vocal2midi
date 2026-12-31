@@ -1,0 +1,6 @@
+# native/tools/export_umxl.py：从已授权的 Open-Unmix/UMX-L checkpoint 导出 ONNX。
+# 仅用于模型导出，不是产品运行时。
+torch
+openunmix
+onnx
+numpy>=1.26

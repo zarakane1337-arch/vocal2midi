@@ -15,9 +15,9 @@ import subprocess
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
-VERSION="3.2.0"
-SOURCE_NAME="VOCAL2MIDI-v3.2.0-UMXL-third-party-sources.zip"
-APP_SOURCE_NAME="VOCAL2MIDI-v3.2.0-UMXL-source.zip"
+VERSION="3.2.1"
+SOURCE_NAME="VOCAL2MIDI-v3.2.1-UMXL-third-party-sources.zip"
+APP_SOURCE_NAME="VOCAL2MIDI-v3.2.1-UMXL-source.zip"
 FFMPEG_TAR_SHA="ca9648b3add91f598ae8fecdddc18d8e58adc210efff22fd14a3ed39664aa7da"
 def sha(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
@@ -118,8 +118,8 @@ def main():
                if ff else "This review bundle includes NO FFmpeg executable or library. Install/select your own trusted FFmpeg.")
     (portable/"THIRD-PARTY-NOTICES.txt").write_text(selection+"\n\n"+notice,encoding="utf8")
     (portable/"READ-ME-FIRST.txt").write_text(
-        "VOCAL2MIDI 3.2.0. Windows x64 CPU edition. Current VC v14 x64 runtime required; install it from Microsoft.\n"
-        "GPU provider is not shipped; GPU edition is planned for v3.2.1, subject to testing. A separate clean Windows test was not performed (maintainer accepted this limitation).\nOpen VOCAL2MIDI.exe. "+selection+"\n"
+        "VOCAL2MIDI 3.2.1. Windows x64 CPU-only edition. Current VC v14 x64 runtime required; install it from Microsoft (the setup.exe installer checks and downloads it automatically if missing).\n"
+        "A separate clean Windows test was not performed (maintainer accepted this limitation).\nOpen VOCAL2MIDI.exe. "+selection+"\n"
         "UMX-L model licence is CC BY-NC-SA 4.0, separately from MIT application code. Demucs model is not included.\n"
         "Read THIRD-PARTY-NOTICES.txt. When publishing, make all corresponding source and application source assets available together.\n",
         encoding="utf8")
@@ -149,10 +149,10 @@ def main():
             z.writestr("ffmpeg-source/changes.diff","") # unmodified official upstream source
     with zipfile.ZipFile(source_zip) as z:
         if z.testzip() is not None:raise RuntimeError("source zip CRC failure")
-    binary=dst/("VOCAL2MIDI-v3.2.0-UMXL-Windows-x64-"+("audio" if ff else "external-ffmpeg")+"-portable.zip")
+    binary=dst/("VOCAL2MIDI-v3.2.1-UMXL-Windows-x64-"+("audio" if ff else "external-ffmpeg")+"-portable.zip")
     with zipfile.ZipFile(binary,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as z:
         for f in sorted(portable.rglob("*")):
-            if f.is_file():z.write(f,"VOCAL2MIDI-3.2.0-UMXL/"+f.relative_to(portable).as_posix())
+            if f.is_file():z.write(f,"VOCAL2MIDI-3.2.1-UMXL/"+f.relative_to(portable).as_posix())
     with zipfile.ZipFile(binary) as z:
         if z.testzip() is not None:raise RuntimeError("binary zip CRC failure")
     (dst/"RELEASE-ASSET-SHA256.txt").write_text("".join(sha(f)+"  "+f.name+"\n" for f in (source_zip,binary)),encoding="ascii")

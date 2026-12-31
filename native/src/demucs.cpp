@@ -62,14 +62,14 @@ struct VocalModel::Impl {
     std::unique_ptr<OrtMemoryInfo, decltype(api.ReleaseMemoryInfo)> memory;
     using Tensor = std::unique_ptr<OrtValue, decltype(api.ReleaseValue)>;
 
-    explicit Impl(const fs::path& model, int device)
+    explicit Impl(const fs::path& model)
         : module(load_runtime()), api(runtime_api(module.get())), env(nullptr, api.ReleaseEnv),
           session(nullptr, api.ReleaseSession), memory(nullptr, api.ReleaseMemoryInfo) {
         OrtEnv* raw_env = nullptr;
         check(api.CreateEnv(ORT_LOGGING_LEVEL_WARNING, "vocal2midi-demucs", &raw_env));
         env.reset(raw_env);
 
-        session.reset(new_session(api,env.get(),model,device,[&](OrtSessionOptions* options){
+        session.reset(new_session(api,env.get(),model,[&](OrtSessionOptions* options){
             check(api.SetIntraOpNumThreads(options,4));
             check(api.SetSessionExecutionMode(options,ORT_SEQUENTIAL));
             check(api.AddSessionConfigEntry(options,"session.intra_op.allow_spinning","0"));
@@ -120,7 +120,7 @@ struct VocalModel::Impl {
     }
 };
 
-VocalModel::VocalModel(const fs::path& model, int device) : impl(std::make_unique<Impl>(model,device)) {}
+VocalModel::VocalModel(const fs::path& model) : impl(std::make_unique<Impl>(model)) {}
 VocalModel::~VocalModel() = default;
 
 std::vector<float> VocalModel::run(const std::vector<float>& wave) {

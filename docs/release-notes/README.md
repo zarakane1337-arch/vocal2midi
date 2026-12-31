@@ -11,6 +11,7 @@
 | `v3.1.1.md` | 转写、下载、离线安装与界面可靠性修复 |
 | `v3.1.2.md` | 取消与正式产物提交、异步安全退出、大队列交互与响应式加歌 |
 | `v3.2.0.md` | 全原生 C++ / Qt、UMX-L、精简 LGPL FFmpeg；Windows x64 CPU 版 |
+| `v3.2.1.md` | SPEC-001～SPEC-006 收口；Windows x64 CPU 版；CUDA 不纳入正式包 |
 
 ## 与 CHANGELOG 的关系
 

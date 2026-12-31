@@ -1,11 +1,23 @@
-# Use the CPU DLL shipped with the project's runtime, or a matching Windows x64 SDK.
-set(V2M_ORT_DLL "${CMAKE_CURRENT_SOURCE_DIR}/../.venv/Lib/site-packages/onnxruntime/capi/onnxruntime.dll"
-    CACHE FILEPATH "Windows x64 ONNX Runtime CPU DLL")
+# Prefer an explicitly supplied CPU runtime. Otherwise use a project-local CPU
+# runtime or a previously built local candidate.
+# Never assume a Python virtualenv exists: the shipped native app has no Python
+# runtime dependency.
+set(_v2m_ort_candidates
+  "${CMAKE_CURRENT_SOURCE_DIR}/../runtime/cpu/onnxruntime.dll"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../build/native-umxl-installer-3.2.0/portable/VOCAL2MIDI-3.2.0-UMXL/onnxruntime.dll")
+if(NOT DEFINED V2M_ORT_DLL OR V2M_ORT_DLL STREQUAL "")
+  foreach(_v2m_ort_candidate IN LISTS _v2m_ort_candidates)
+    if(EXISTS "${_v2m_ort_candidate}")
+      set(V2M_ORT_DLL "${_v2m_ort_candidate}")
+      break()
+    endif()
+  endforeach()
+endif()
+set(V2M_ORT_DLL "${V2M_ORT_DLL}" CACHE FILEPATH "Windows x64 CPU ONNX Runtime DLL (explicit or project-local)")
 set(V2M_ORT_INCLUDE "" CACHE PATH "ONNX Runtime C API headers, matching V2M_ORT_DLL")
 if(NOT EXISTS "${V2M_ORT_DLL}")
-  message(FATAL_ERROR "No onnxruntime.dll at '${V2M_ORT_DLL}'; set -DV2M_ORT_DLL=<path>")
+  message(FATAL_ERROR "No CPU ONNX Runtime DLL found. Set -DV2M_ORT_DLL=<matching CPU onnxruntime.dll>, or place one under native/runtime/cpu. Checked: ${_v2m_ort_candidates}")
 endif()
-
 if(V2M_ORT_INCLUDE)
   set(_ort_include "${V2M_ORT_INCLUDE}")
 else()

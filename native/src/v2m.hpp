@@ -15,7 +15,7 @@ void postprocess(std::vector<Note>&, const std::vector<Frame>&, const Options&);
 
 std::vector<float> read_wav(const std::filesystem::path& path);
 std::vector<Frame> infer(const std::filesystem::path& model,
-                         const std::vector<float>& audio, float fmin, float fmax, int device = 0);
+                         const std::vector<float>& audio, float fmin, float fmax);
 std::vector<Note> segment(const std::vector<Frame>& frames, const Options& opts = {});
 void write_midi(const std::filesystem::path& file, const std::vector<Note>& notes, const Options& opts = {});
 void write_csv(const std::filesystem::path& file, const std::vector<Note>& notes);

@@ -18,7 +18,7 @@ class VocalModel {
     struct Impl;
     std::unique_ptr<Impl> impl;
 public:
-    explicit VocalModel(const std::filesystem::path& model, int device = 0);
+    explicit VocalModel(const std::filesystem::path& model);
     ~VocalModel();
     std::vector<float> run(const std::vector<float>& wave);
 };

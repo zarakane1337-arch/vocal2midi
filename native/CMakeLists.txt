@@ -26,6 +26,8 @@ target_include_directories(v2m_demucs SYSTEM PRIVATE "${_ort_include}")
 set(SWIFTF0_MODEL "${CMAKE_CURRENT_SOURCE_DIR}/../.venv/Lib/site-packages/swift_f0/model.onnx"
     CACHE FILEPATH "SwiftF0 model for tests")
 set(UMXL_MODEL "" CACHE FILEPATH "Optional local UMX-L ONNX model for tests")
+option(V2M_ENABLE_PYTHON_TESTS
+  "Register optional Python/FFmpeg-assisted tests (never enabled by default)" OFF)
 include(CTest)
 if(BUILD_TESTING)
   add_executable(umxl_checks tests/umxl_checks.cpp src/umxl.cpp)
@@ -35,7 +37,14 @@ if(BUILD_TESTING)
     target_link_options(umxl_checks PRIVATE -static)
   endif()
   add_test(NAME umxl_checks COMMAND umxl_checks)
-  add_test(NAME silent_inference COMMAND vocal2midi_native --probe "${SWIFTF0_MODEL}")
+  add_test(NAME provider_report COMMAND vocal2midi_native --providers)
+  # The probe requires a user-supplied SwiftF0 model.  Do not make a missing
+  # model (or a developer .venv) turn the default native CTest into a failure.
+  if(EXISTS "${SWIFTF0_MODEL}")
+    add_test(NAME silent_inference COMMAND vocal2midi_native --probe "${SWIFTF0_MODEL}")
+  else()
+    message(STATUS "SwiftF0 model not found; silent_inference is available after setting SWIFTF0_MODEL")
+  endif()
   add_executable(segment_checks tests/segment_checks.cpp src/segment.cpp)
   target_include_directories(segment_checks PRIVATE src)
   add_test(NAME segment_checks COMMAND segment_checks)
@@ -54,19 +63,21 @@ if(BUILD_TESTING)
     target_link_options(split_checks PRIVATE -static)
     target_link_options(demucs_probe PRIVATE -municode -static)
   endif()
-  find_package(Python3 COMPONENTS Interpreter QUIET)
-  if(Python3_Interpreter_FOUND)
+  if(V2M_ENABLE_PYTHON_TESTS)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
     if(UMXL_MODEL)
       add_test(NAME umxl_cli COMMAND "${Python3_EXECUTABLE}"
          "${CMAKE_CURRENT_SOURCE_DIR}/tests/umxl_cli.py"
          "$<TARGET_FILE:vocal2midi_native>" "${UMXL_MODEL}" "${SWIFTF0_MODEL}")
+      set_tests_properties(umxl_cli PROPERTIES LABELS python)
     endif()
     add_test(NAME cli_checks COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_checks.py"
         "$<TARGET_FILE:vocal2midi_native>" "${SWIFTF0_MODEL}")
+    set_tests_properties(cli_checks PROPERTIES LABELS python)
     add_test(NAME pcm_soundfile COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/pcm_soundfile.py" "$<TARGET_FILE:pcm_checks>")
-    set_tests_properties(pcm_soundfile PROPERTIES SKIP_RETURN_CODE 77)
+    set_tests_properties(pcm_soundfile PROPERTIES SKIP_RETURN_CODE 77 LABELS python)
   endif()
 endif()
 
@@ -81,6 +92,20 @@ endif()
 
 option(V2M_BUILD_DESKTOP "Build the native Qt 6 desktop" OFF)
 if(V2M_BUILD_DESKTOP)
+  # Prefer a project-local SDK when the caller did not provide Qt6_DIR or a
+  # CMAKE_PREFIX_PATH. This keeps source builds reproducible without assuming
+  # a machine-wide Qt installation or reinstalling any Python package.
+  if(NOT Qt6_DIR OR Qt6_DIR MATCHES "-NOTFOUND$")
+    set(_v2m_qt_candidates
+      "${CMAKE_CURRENT_SOURCE_DIR}/../.cache/native-qt-dev/ucrt64/lib/cmake/Qt6"
+      "${CMAKE_CURRENT_SOURCE_DIR}/../.cache/native-qt-dev/mingw64/lib/cmake/Qt6")
+    foreach(_v2m_qt_candidate IN LISTS _v2m_qt_candidates)
+      if(EXISTS "${_v2m_qt_candidate}/Qt6Config.cmake")
+        set(Qt6_DIR "${_v2m_qt_candidate}" CACHE PATH "Project-local Qt6 package directory" FORCE)
+        break()
+      endif()
+    endforeach()
+  endif()
   find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets)
   add_executable(VOCAL2MIDI WIN32 gui/main.cpp gui/runner.cpp)
   target_link_libraries(VOCAL2MIDI PRIVATE Qt6::Widgets)
@@ -164,14 +189,16 @@ if(V2M_BUILD_DESKTOP)
       target_compile_options(desktop_window_checks PRIVATE /utf-8)
     endif()
     find_program(V2M_FFMPEG NAMES ffmpeg)
-    if(Python3_Interpreter_FOUND AND V2M_FFMPEG)
+    if(V2M_ENABLE_PYTHON_TESTS AND V2M_FFMPEG)
       add_test(NAME desktop_decode_cancel COMMAND "${Python3_EXECUTABLE}"
           "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_decode.py"
           "$<TARGET_FILE:VOCAL2MIDI>" "${V2M_FFMPEG}" "${SWIFTF0_MODEL}" "$<TARGET_FILE:desktop_window_checks>")
+      set_tests_properties(desktop_decode_cancel PROPERTIES LABELS python)
       if(UMXL_MODEL)
         add_test(NAME desktop_umxl COMMAND "${Python3_EXECUTABLE}"
           "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_umxl.py"
           "$<TARGET_FILE:VOCAL2MIDI>" "${V2M_FFMPEG}" "${SWIFTF0_MODEL}" "${UMXL_MODEL}" "$<TARGET_FILE:desktop_window_checks>")
+        set_tests_properties(desktop_umxl PROPERTIES LABELS python)
       endif()
     endif()
   endif()

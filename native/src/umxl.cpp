@@ -95,7 +95,7 @@ struct Session {
         if(a){if(mem)a->ReleaseMemoryInfo(mem);if(session)a->ReleaseSession(session);if(options)a->ReleaseSessionOptions(options);if(env)a->ReleaseEnv(env);}
         if(dll)FreeLibrary(dll);
     }
-    Session(const fs::path& model,int device,int threads){
+    Session(const fs::path& model,int threads){
         try {
             std::wstring exe(32768,L'\0');
             auto n=GetModuleFileNameW(nullptr,exe.data(),static_cast<DWORD>(exe.size()));
@@ -107,7 +107,7 @@ struct Session {
             auto get=reinterpret_cast<decltype(&OrtGetApiBase)>(reinterpret_cast<void*>(GetProcAddress(dll,"OrtGetApiBase")));
             if(!get||!(a=get()->GetApi(ORT_API_VERSION)))throw std::runtime_error("ORT C API mismatch");
             check(a->CreateEnv(ORT_LOGGING_LEVEL_WARNING,"umxl_native",&env));
-            session=new_session(*a,env,model,device,[&](OrtSessionOptions* so){
+            session=new_session(*a,env,model,[&](OrtSessionOptions* so){
                 check(a->SetIntraOpNumThreads(so,threads));check(a->SetInterOpNumThreads(so,1));
                 check(a->SetSessionExecutionMode(so,ORT_SEQUENTIAL));
                 check(a->SetSessionGraphOptimizationLevel(so,ORT_ENABLE_ALL));
@@ -235,6 +235,28 @@ std::vector<float> istft(const FFT& fft,const std::vector<F>& spec,size_t n,size
     return result;
 }
 } // namespace
+std::string ort_provider_report() {
+    std::wstring exe(32768, L'\0');
+    auto n = GetModuleFileNameW(nullptr, exe.data(), static_cast<DWORD>(exe.size()));
+    if (!n || n >= exe.size()) throw std::runtime_error("Cannot locate UMXL runtime DLL");
+    exe.resize(n);
+    const auto runtime = fs::path(exe).parent_path() / L"onnxruntime.dll";
+    HMODULE dll = LoadLibraryExW(runtime.c_str(), nullptr,
+        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    if (!dll) throw std::runtime_error("onnxruntime.dll load failed");
+    try {
+        auto get = reinterpret_cast<decltype(&OrtGetApiBase)>(reinterpret_cast<void*>(GetProcAddress(dll, "OrtGetApiBase")));
+        if (!get || !get()->GetApi(ORT_API_VERSION)) throw std::runtime_error("ORT C API mismatch");
+        const auto& api = *get()->GetApi(ORT_API_VERSION);
+        const auto result = available_providers(api);
+        FreeLibrary(dll);
+        return result;
+    } catch (...) {
+        FreeLibrary(dll);
+        throw;
+    }
+}
+
 size_t umxl_max_frames() {
     // Full-track bidirectional LSTM cannot be arbitrarily chunked without changing results.
     // This preflight limit is intentionally conservative and rejects before WAV allocation.
@@ -249,7 +271,7 @@ size_t umxl_max_frames() {
 int umxl_default_threads(){
     auto n=std::thread::hardware_concurrency();return int(std::min(16u,std::max(1u,n)));
 }
-std::vector<float> separate_umxl(std::vector<float> input,const fs::path& model,int device,int requestedThreads) {
+std::vector<float> separate_umxl(std::vector<float> input,const fs::path& model,int requestedThreads) {
     if(input.size()%2)throw std::invalid_argument("UMX-L expects planar stereo");
     const size_t n=input.size()/2;
     if(n<=N/2)throw std::runtime_error("UMX-L needs more than 2048 samples for reflect padding");
@@ -267,7 +289,7 @@ std::vector<float> separate_umxl(std::vector<float> input,const fs::path& model,
     stft(fft,input,n,nf,spec,mag,threads);
     {
         std::cerr<<"stage:UMXL session\n";
-        Session session(model,device,threads);
+        Session session(model,threads);
         std::cerr<<"stage:UMXL inference\n";
         estimate=session.run(mag,nf);
     }

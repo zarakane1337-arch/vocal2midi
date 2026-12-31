@@ -1,5 +1,10 @@
--r requirements.txt
+# 开发/辅助验证专用；不由默认 CMake、桌面程序或安装器读取。
+# 适用于显式 Python CTest（-DV2M_ENABLE_PYTHON_TESTS=ON）与本地音频/模型对拍。
+numpy>=1.26
+soundfile>=0.12
+mido>=1.3
+swift-f0[audio,midi]==0.3.0
+onnxruntime>=1.19
 
-# 只有开发/测试需要，不进用户侧运行时清单（requirements.txt 是安装器
-# 下载依赖的依据，多一个包就是用户多等一次下载）。
-pytest>=8
+# 显式 Python CTest（V2M_ENABLE_PYTHON_TESTS=ON）还需要本地 ffmpeg.exe；
+# FFmpeg 是外部二进制，不通过本文件安装。
